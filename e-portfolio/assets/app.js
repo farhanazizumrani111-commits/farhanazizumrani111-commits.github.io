@@ -24,21 +24,24 @@
 
   /* 3D stages */
   const frame = $('#hub'), toHub = m => { try { frame.contentWindow.postMessage(m, '*'); } catch (e) { /* not loaded yet */ } };
+  /* tablets and phones held upright: the 3D stays free on top, the text comes from below */
+  const low = matchMedia('(max-width:1199px) and (orientation:portrait)');
   let hubReady = false, hubOn = false, hubView = 'spin', netOn = true, boat = null;
   const boatC = $('#boat');
   const stage = {
     hub: { set(v, el) { hubView = v; const n = el.dataset.net !== 'off'; if (!hubReady) return; toHub({ t: 'view', n: v }); if (n !== netOn) { netOn = n; toHub({ t: 'net', on: n }); } }, play(v) { hubOn = v; if (v && !frame.src) frame.src = 'hub/index.html?embed'; if (hubReady) toHub({ t: 'play', on: v }); }, drag(x, y) { toHub({ t: 'drag', x, y }); }, zoom(k) { toHub({ t: 'zoom', k }); } },
-    boat: { set(v) { boat && boat.set(v); }, play(v) { if (v && !boat && window.Boat) { boat = window.Boat(boatC); if (boat) boat.side(-1); else $('#gdp').classList.add('flat'); } boat && boat.play(v); }, drag(x, y) { boat && boat.drag(x, y); }, zoom(k) { boat && boat.zoom(k); } }
+    boat: { set(v) { boat && boat.set(v); }, play(v) { if (v && !boat && window.Boat) { boat = window.Boat(boatC); if (boat) { boat.split(low.matches); boat.side(-1); } else $('#gdp').classList.add('flat'); } boat && boat.play(v); }, drag(x, y) { boat && boat.drag(x, y); }, zoom(k) { boat && boat.zoom(k); } }
   };
-  addEventListener('message', e => { if (e.data && e.data.hub === 'ready') { hubReady = true; frame.classList.add('ok'); $('#hubload').classList.add('off'); toHub({ t: 'view', n: hubView }); toHub({ t: 'play', on: hubOn }); if (!netOn) toHub({ t: 'net', on: false }); } });
+  addEventListener('message', e => { if (e.data && e.data.hub === 'ready') { hubReady = true; frame.classList.add('ok'); frame.closest('.stage').classList.add('live'); $('#hubload').classList.add('off'); toHub({ t: 'split', on: low.matches }); toHub({ t: 'view', n: hubView }); toHub({ t: 'play', on: hubOn }); if (!netOn) toHub({ t: 'net', on: false }); } });
   /* start loading the hub a little early, pause everything that is not on screen */
-  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !frame.src) frame.src = 'hub/index.html?embed'; }), { rootMargin: '1600px 0px' }); near.observe($('#fyp'));
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !frame.src) frame.src = 'hub/index.html?embed'; }), { rootMargin: '3600px 0px' }); near.observe($('#fyp'));
   /* prepare the boat before it is needed, in a quiet moment, so that scrolling stays smooth */
-  const early = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || boat || !window.Boat) return; early.disconnect(); (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (boat) return; boat = window.Boat(boatC); if (boat) { boat.side(-1); boat.play(false); boat.warm && boat.warm(); } else $('#gdp').classList.add('flat'); }, { timeout: 1500 }); }), { rootMargin: '2200px 0px' }); early.observe($('#gdp'));
+  const early = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || boat || !window.Boat) return; early.disconnect(); (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (boat) return; boat = window.Boat(boatC); if (boat) { boat.split(low.matches); boat.side(-1); boat.play(false); boat.warm && boat.warm(); } else $('#gdp').classList.add('flat'); }, { timeout: 1500 }); }), { rootMargin: '2200px 0px' }); early.observe($('#gdp'));
   $$('.story').forEach(s => { const st = stage[s.dataset.stage];
     new IntersectionObserver(es => es.forEach(e => st.play(e.isIntersecting)), { rootMargin: '80px 0px' }).observe(s);
     const box = $('.stage', s); new IntersectionObserver(es => es.forEach(e => { window.FlowOn = !(e.intersectionRatio > .98); }), { threshold: [0, .5, .98, 1] }).observe(box);
-    const act = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; $$('.step', s).forEach(x => x.classList.toggle('on', x === e.target)); st.set(e.target.dataset.view, e.target); if (!e.target.dataset.done) { e.target.dataset.done = 1; $$('[data-n]', e.target).forEach(count); } }), { rootMargin: '-38% 0px -38% 0px' }); $$('.step', s).forEach(x => act.observe(x)); });
+    let act = null; const watch = () => { act && act.disconnect(); act = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; $$('.step', s).forEach(x => x.classList.toggle('on', x === e.target)); st.set(e.target.dataset.view, e.target); if (!e.target.dataset.done) { e.target.dataset.done = 1; $$('[data-n]', e.target).forEach(count); } }), { rootMargin: low.matches ? '-68% 0px -16% 0px' : '-38% 0px -38% 0px' }); $$('.step', s).forEach(x => act.observe(x)); }; watch(); low.addEventListener('change', watch); });
+  low.addEventListener('change', () => { toHub({ t: 'split', on: low.matches }); boat && boat.split(low.matches); });
   $$('.grab').forEach(g => { let p = null; const st = stage[g.dataset.for]; g.addEventListener('pointerdown', e => { p = [e.clientX, e.clientY]; g.setPointerCapture(e.pointerId); }); g.addEventListener('pointermove', e => { if (!p) return; st.drag(e.clientX - p[0], e.pointerType === 'touch' ? 0 : e.clientY - p[1]); p = [e.clientX, e.clientY]; }); ['pointerup', 'pointercancel'].forEach(n => g.addEventListener(n, () => { p = null; })); g.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); st.zoom(e.deltaY > 0 ? 1.08 : .93); } }, { passive: false }); });
   /* a short guide shows how to use the 3D the first time it is on the screen */
   const guides = { hub: Guide($('#fyp'), { name: 'farm', drag: x => stage.hub.drag(x, 0) }), boat: Guide($('#gdp'), { name: 'boat', drag: x => stage.boat.drag(x, 0) }) };
@@ -46,7 +49,7 @@
   $$('[data-z]').forEach(b => { b.onclick = () => stage[b.dataset.z].zoom(+b.dataset.k); });
 
   /* move freely: full control of the hub */
-  const fb = $('#free'); function free(v) { if (document.body.classList.contains('free') === v || (v && !hubReady)) return; if (v) scrollTo({ top: $('#fyp').offsetTop + innerHeight * .4, behavior: 'instant' }); document.body.classList.toggle('free', v); guides.hub.end(); fb.textContent = v ? 'Back to the page' : 'Move freely'; toHub({ t: 'free', on: v }); }
+  const fb = $('#free'); function free(v) { if (document.body.classList.contains('free') === v || (v && !hubReady)) return; if (v && !low.matches) scrollTo({ top: $('#fyp').offsetTop + innerHeight * .4, behavior: 'instant' }); document.body.classList.toggle('free', v); guides.hub.end(); fb.textContent = v ? 'Back to the page' : 'Move freely'; toHub({ t: 'free', on: v }); }
   fb.onclick = () => free(!document.body.classList.contains('free'));
 })();
 

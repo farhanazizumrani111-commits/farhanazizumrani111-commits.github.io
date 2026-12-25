@@ -5,8 +5,8 @@
     day: { ink: [.91, .94, .92], steel: [.66, .79, .72], ice: [.22, .24, .22], gold: [.34, .20, .10], cubes: [[.62, .80, .70], [.80, .88, .83], [.42, .66, .53], [.95, .62, .42]] },
     blue: { ink: [.030, .055, .095], steel: [.12, .28, .40], ice: [.72, .89, .96], gold: [.90, .76, .52], cubes: [[.16, .34, .48], [.10, .22, .34], [.34, .56, .68], [.72, .58, .34]] }
   };
-  const root = document.documentElement, q = new URLSearchParams(location.search), keep = { get() { try { return localStorage.getItem('look'); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('look', v); } catch (e) { /* private window */ } } };
-  let k = L[q.get('look')] ? q.get('look') : L[keep.get()] ? keep.get() : 'day';
+  const root = document.documentElement, q = new URLSearchParams(location.search), keep = { get() { try { return localStorage.getItem('look2'); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('look2', v); } catch (e) { /* private window */ } } };
+  let k = L[q.get('look')] ? q.get('look') : L[keep.get()] ? keep.get() : 'blue';
   window.LOOK = { ...L[k] }; root.dataset.look = k;
 
   const mark = () => document.querySelectorAll('[data-to-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.toLook === k));
@@ -30,5 +30,6 @@
     const d = document.createElement('div'); d.className = 'side'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Choose the colours of the page');
     d.innerHTML = '<button type="button" data-to-look="day" title="Daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span>Day</span></button><button type="button" data-to-look="blue" title="Blue glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9zM4.200 7.500L12 12l7.800-4.500M12 12v9"/></svg><span>Blue</span></button>';
     document.body.append(d); d.querySelectorAll('button').forEach(b => { b.onclick = () => set(b.dataset.toLook, b); }); mark();
+    let was = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - was) < 8) return; d.classList.toggle('away', y > was && y > 160); was = y; }, { passive: true });
   });
 })();
