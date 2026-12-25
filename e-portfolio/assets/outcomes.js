@@ -1,4 +1,4 @@
-/* The 12 programme outcomes: a moving picture for each one, cards that open, and a hand that shows visitors where to click.
+/* The 11 programme learning outcomes: a moving picture for each one, cards that open, and a hand that shows visitors where to click.
    Also the short guide for the buttons of the 3D farm and the 3D boat. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,19 +27,17 @@
     `<path d="M62 28V148H268"/><path class="lo" stroke-dasharray="3 9" d="M62 84H268"/><path class="a dr" pathLength="1" ${an('po-draw', 5)} d="M78 134L258 40"/>${[[84, 126], [108, 120], [132, 100], [156, 98], [180, 76], [204, 74], [228, 50], [250, 48]].map(([x, y], i) => `<circle class="fi fb" cx="${x}" cy="${y}" r="7" ${an('po-pop', 5, i * .2)}/>`).join('')}`,
     /* 5 a chip that talks to the machines */
     `<path class="lo" d="M112 68H70V40M112 112H66V142M208 68H250V38M208 112H254V142"/>${[[70, 30], [66, 152], [250, 28], [254, 152]].map(([x, y], i) => `<circle class="fi" cx="${x}" cy="${y}" r="12" ${an('po-beat', 2.4, i * .3)}/>`).join('')}<path d="M138 52V41M160 52V41M182 52V41M138 128v11M160 128v11M182 128v11M122 68H111M122 90H111M122 112H111M198 68h11M198 90h11M198 112h11"/><rect class="fi" x="122" y="52" width="76" height="76" rx="13"/><rect class="a" x="138" y="68" width="44" height="44" rx="8" ${an('po-glow', 2.4)}/><text x="160" y="98">AI</text>${dot('M70 40V68H112', 2.4, 0)}${dot('M66 142V112H112', 2.4, -.6)}${dot('M208 68H250V38', 2.4, -1.2)}${dot('M208 112H254V142', 2.4, -1.8)}`,
-    /* 6 people come first */
-    `<path class="a fg fb" ${an('po-beat', 3)} d="M160 18L228 42V92C228 130 198 153 160 167C122 153 92 130 92 92V42Z"/>${man(160, 90)}<g ${an('po-bob', 3)}>${man(56, 122, 'mid')}</g><g ${an('po-bob', 3, -1.5)}>${man(264, 122, 'mid')}</g>`,
-    /* 7 a plant that grows with the sun */
-    `<path d="M50 152H270"/><path d="M160 152V74" class="dr" pathLength="1" ${an('po-draw', 6)}/><path class="fi leaf r" ${an('po-leaf', 6, .5)} d="M160 128c-26 2-40-12-42-30 26-1 40 12 42 30z"/><path class="fi leaf l" ${an('po-leaf', 6, .9)} d="M160 108c26 2 40-12 42-30-26-1-40 12-42 30z"/><path class="fi leaf b" ${an('po-leaf', 6, 1.3)} d="M160 78c-17-11-17-30 0-46 17 16 17 35 0 46z"/><circle class="a fg" cx="252" cy="46" r="15"/><path class="a sun" ${an('po-spin', 14, 0, 'linear')} d="${rays}"/><path d="M56 146L66 112H118L108 146ZM61 129H113M92 112L82 146"/>`,
-    /* 8 good and bad results get the same weight */
+    /* 6 people come first, and nature with them */
+    `<g transform="translate(-60 0)"><path class="a fg fb" ${an('po-beat', 3)} d="M160 18L228 42V92C228 130 198 153 160 167C122 153 92 130 92 92V42Z"/>${man(160, 90)}</g><path d="M190 152H302"/><g transform="translate(110 22.8) scale(.85)"><path d="M160 152V74" class="dr" pathLength="1" ${an('po-draw', 6)}/><path class="fi leaf r" ${an('po-leaf', 6, .5)} d="M160 128c-26 2-40-12-42-30 26-1 40 12 42 30z"/><path class="fi leaf l" ${an('po-leaf', 6, .9)} d="M160 108c26 2 40-12 42-30-26-1-40 12-42 30z"/><path class="fi leaf b" ${an('po-leaf', 6, 1.3)} d="M160 78c-17-11-17-30 0-46 17 16 17 35 0 46z"/></g><g transform="translate(36 -12)"><circle class="a fg" cx="252" cy="46" r="12"/></g>`,
+    /* 7 good and bad results get the same weight */
     `<path d="M160 44V148M126 150H194"/><path class="mid2" ${an('po-weigh', 6)} d="M88 48H232"/><circle class="a fa" cx="160" cy="48" r="6"/><g ${an('po-down', 6)}><path d="M88 48L64 106M88 48L112 106"/><path class="fi" d="M58 106a30 20 0 0 0 60 0z"/><path class="a" d="M76 92l9 9 16-18"/></g><g ${an('po-up', 6)}><path d="M232 48L208 106M232 48L256 106"/><path class="fi" d="M202 106a30 20 0 0 0 60 0z"/><path class="a" d="M223 84l18 17M241 84l-18 17"/></g>`,
-    /* 9 three people, one goal */
+    /* 8 three people, one goal */
     `<path class="lo" d="${TRI}"/>${dot(TRI, 4.5, 0, 6)}${dot(TRI, 4.5, -1.5, 6)}${dot(TRI, 4.5, -3, 6)}<g ${an('po-bob', 3)}>${man(160, 36)}</g><g ${an('po-bob', 3, -1)}>${man(72, 128)}</g><g ${an('po-bob', 3, -2)}>${man(248, 128)}</g><g class="fb" ${an('po-beat', 2.2)}><circle class="a fg" cx="160" cy="104" r="17"/><path class="a" d="M152 104l6 6 11-12"/></g>`,
-    /* 10 hard words become easy words */
+    /* 9 hard words become easy words */
     `<g class="fb bl" ${an('po-say', 6)}><path class="fi" d="M54 26H152a14 14 0 0 1 14 14V68a14 14 0 0 1-14 14H84L62 100V82H54a14 14 0 0 1-14-14V40a14 14 0 0 1 14-14z"/><text class="s" x="103" y="61">I = 0.02 A</text></g><g class="fb br" ${an('po-say', 6, 1.1)}><path class="a fg" d="M136 92H274a14 14 0 0 1 14 14V134a14 14 0 0 1-14 14H264V166L240 148H136a14 14 0 0 1-14-14V106a14 14 0 0 1 14-14z"/><text class="s" x="205" y="126">The pump is dry</text></g>`,
-    /* 11 time and money */
+    /* 10 time and money */
     `<path d="M44 150H232"/>${[[46, 40, 72], [84, 66, 90], [126, 92, 70], [170, 118, 56]].map(([x, y, w], i) => `<rect class="${i === 1 ? 'a fg' : 'fi'} lf" x="${x}" y="${y}" width="${w}" height="16" rx="8" ${an('po-grow', 6, i * .45)}/>`).join('')}<path class="a" stroke-dasharray="2 8" ${an('po-sweep', 6)} d="M228 30V150"/>${[142, 129, 116, 103].map((y, i) => `<g ${an('po-coin', 6, 1 + i * .4)}><path class="a coin" d="M250 ${y}v7a22 8 0 0 0 44 0v-7"/><ellipse class="a coin" cx="272" cy="${y}" rx="22" ry="8"/></g>`).join('')}`,
-    /* 12 always one step higher */
+    /* 11 always one step higher */
     `<rect class="fi" x="50" y="128" width="56" height="24" rx="4"/><rect class="fi" x="106" y="104" width="54" height="48" rx="4"/><rect class="fi" x="160" y="80" width="54" height="72" rx="4"/><rect class="fi" x="214" y="56" width="54" height="96" rx="4"/><path class="lo" d="M62 128v24M118 104v48M172 80v72M226 56v96"/><circle class="a fa trk" r="9" ${on('M78 118Q92 66 133 94Q148 42 187 70Q202 18 241 46', 5, 0, 'po-hop', 'ease-in-out')}/><path class="a fg star" ${an('po-star', 5)} d="M288 14l4.700 9.500 10.500 1.500-7.600 7.400 1.800 10.400-9.400-4.900-9.400 4.900 1.800-10.400-7.600-7.400 10.500-1.500z"/>`
   ];
   const pic = i => `<svg class="sc" viewBox="0 0 320 180" aria-hidden="true">${SCENE[i]}</svg>`;
@@ -50,8 +48,7 @@
     'Design something that people need and that is safe to use.',
     'Plan tests, collect data and make a fair conclusion.',
     'Choose the right modern tools, and know their limits.',
-    'Think about safety, health, law and people in every engineering job.',
-    'Know how engineering affects nature, now and later.',
+    'Think about people, safety, law and nature in every engineering job.',
     'Be honest and follow the rules of the profession.',
     'Work well alone, in a team and as a leader.',
     'Explain engineering clearly to anyone.',
@@ -65,8 +62,7 @@
     ['Design of solutions', 1, 'I designed a system that saves its data on the device first, so it keeps working without the internet.', 'A good design starts with the question: what happens when something fails?', 'I will test my design at a second place with different machines.'],
     ['Investigation', 1, 'I planned eight tests for my final year project, with real faults, simulated faults and planned internet cuts.', 'A fair test must also be able to show that I am wrong.', 'I will plan longer tests, because some of my results come from only a few days.'],
     ['Modern tool usage', 1, 'I worked with a Raspberry Pi, Node.js, TensorFlow, Flutter, MATLAB, LabVIEW and SOLIDWORKS.', 'I choose a tool because it fits the job, not because it is new. I said no to a stronger computer that my project did not need.', 'I will learn more about simulation and chip packaging.'],
-    ['The engineer and society', 1, 'My system was made for small farms that cannot pay for an industrial system. It costs about RM 67 for each machine.', 'Safety comes first. The AI can switch a machine off, but only a person can switch it on again after a fault.', 'I will learn the safety rules of my own country before I work there.'],
-    ['Environment and sustainability', 1, 'My system saves about 17.7 kWh of electricity a day at the farm. The W.A.V.E boat checks water with solar energy and no fuel.', 'Energy that is not used does not have to be made. Saving comes before generating.', 'I will measure the saving over a longer time to be sure of it.'],
+    ['The engineer and society', 1, 'My farm system was made for small farms that cannot pay for an industrial system. It costs about RM 67 for each machine and saves about 17.7 kWh of electricity a day. The W.A.V.E boat checks water with solar energy and no fuel.', 'Safety comes first: only a person can switch a machine on again after a fault. And energy that is not used does not have to be made.', 'I will learn the safety rules of my own country before I work there, and measure the energy saving over a longer time.'],
     ['Ethics', 1, 'I planned a restart that took my system offline for about three hours. I wrote the mistake in my report and explained it.', 'People can only trust my good results if I also show the bad ones.', 'I will follow my own rule: check what depends on a change, make a backup, and watch the test.'],
     ['Individual and team work', 1, 'In our boat team of three I did the AI and the wiring. My teammates needed my wiring plan and my model before they could finish. At my internship I planned my tests with the farming team.', 'We shared early drafts in the first week, so nobody had to wait for a perfect version.', 'I will ask for feedback earlier, and give it earlier too.'],
     ['Communication', 1, 'I built a dashboard that explains each alert in plain words, and a short video that tells the story of my project in 3D.', 'If a farm worker understands it, an engineer will too.', 'I will practise presenting to people who are not engineers.'],
@@ -75,31 +71,31 @@
   ];
 
   /* ---------- cards and panel ---------- */
-  /* the numbers of the module document (December 2025): it has 11 programme learning outcomes, sustainability is part of number 6 */
-  const PLO = [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11];
+  /* the module document (December 2025) has 11 programme learning outcomes (PLO). My score sheet has 12 outcomes (PO): its numbers 6 and 7 are both in PLO6 */
+  const N = PO.length, OLD = ['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO6, 7', 'PO8', 'PO9', 'PO10', 'PO11', 'PO12'];
   const root = $('#po'), word = touch ? 'Tap' : 'Click';
-  root.innerHTML = `<div class="ask"><span class="tapper">${HAND}</span><p><b>${word} any card.</b> It opens below and shows what the outcome means, what I did and what I learned.</p><button class="b tour" type="button">Play all 12</button></div>
-    <div class="tiles" role="tablist" aria-label="The 12 programme outcomes">${PO.map(([n, v], i) => `<button type="button" role="tab" class="tile" id="pot${i}" aria-controls="popanel" aria-selected="false" tabindex="-1">${pic(i)}<span class="no">PO${i + 1}<small>PLO${PLO[i]}</small></span><strong>${n}</strong><span class="sco${v < 1 ? ' lowr' : ''}">${v.toFixed(2)}</span><i class="open" aria-hidden="true"></i></button>`).join('')}</div>
+  root.innerHTML = `<div class="ask"><span class="tapper">${HAND}</span><p><b>${word} any card.</b> It opens below and shows what the outcome means, what I did and what I learned.</p><button class="b tour" type="button">Play all ${N}</button></div>
+    <div class="tiles" role="tablist" aria-label="The ${N} programme learning outcomes">${PO.map(([n, v], i) => `<button type="button" role="tab" class="tile" id="pot${i}" aria-controls="popanel" aria-selected="false" tabindex="-1">${pic(i)}<span class="no">PLO${i + 1}<small>${OLD[i]}</small></span><strong>${n}</strong><span class="sco${v < 1 ? ' lowr' : ''}">${v.toFixed(2)}</span><i class="open" aria-hidden="true"></i></button>`).join('')}<div class="why" role="note"><b>Why 11 and not 12?</b><p>Society (PO6) and environment (PO7) are now one outcome: PLO6.</p></div></div>
     <div class="g panel" id="popanel" role="tabpanel" tabindex="-1"></div>`;
-  const tiles = $$('.tile', root), panel = $('#popanel'), wrap = $('.tiles', root), tour = $('.tour', root); let cur = -1, touched = false, timer = 0, raf = 0;
+  const tiles = $$('.tile', root), panel = $('#popanel'), wrap = $('.tiles', root), tour = $('.tour', root), cells = [...tiles, $('.why', root)]; let cur = -1, touched = false, timer = 0, raf = 0;
 
-  const place = () => { if (phone()) { const cols = getComputedStyle(wrap).gridTemplateColumns.split(' ').length, last = Math.min(tiles.length - 1, Math.floor(cur / cols) * cols + cols - 1); if (tiles[last].nextElementSibling !== panel) tiles[last].after(panel); } else if (wrap.nextElementSibling !== panel) wrap.after(panel); const t = tiles[cur].getBoundingClientRect(), p = panel.getBoundingClientRect(); panel.style.setProperty('--ax', Math.round(t.left + t.width / 2 - p.left) + 'px'); };
+  const place = () => { if (phone()) { const cols = getComputedStyle(wrap).gridTemplateColumns.split(' ').length, last = Math.min(cells.length - 1, Math.floor(cur / cols) * cols + cols - 1); if (cells[last].nextElementSibling !== panel) cells[last].after(panel); } else if (wrap.nextElementSibling !== panel) wrap.after(panel); const t = tiles[cur].getBoundingClientRect(), p = panel.getBoundingClientRect(); panel.style.setProperty('--ax', Math.round(t.left + t.width / 2 - p.left) + 'px'); };
   const pick = (i, focus) => {
-    if (i === cur) return; cur = i; const [n, v, a, b, c] = PO[i], nx = (i + 1) % 12, pv = (i + 11) % 12;
+    if (i === cur) return; cur = i; const [n, v, a, b, c] = PO[i], nx = (i + 1) % N, pv = (i + N - 1) % N;
     tiles.forEach((t, k) => { t.classList.toggle('sel', k === i); t.classList.toggle('play', k === i); t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; });
     panel.setAttribute('aria-labelledby', 'pot' + i);
     panel.innerHTML = `<div class="show play">${pic(i)}<div class="ring${v < 1 ? ' lowr' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle class="val" cx="50" cy="50" r="43" pathLength="100" style="--to:${100 - v * 100}"/></svg><b>${v.toFixed(2)}</b><span>my score</span></div></div>
-      <div class="tell"><p class="tag">PO${i + 1} <small>(PLO${PLO[i]})</small></p><h3>${n}</h3><p class="big">${MEAN[i]}</p><div class="in"><div><h4>What I did</h4><p>${a}</p></div><div><h4>What it taught me</h4><p>${b}</p></div><div><h4>What I will do next</h4><p>${c}</p></div></div>
+      <div class="tell"><p class="tag">PLO${i + 1} <small>(${OLD[i].replace(', ', ' and PO')} on my score sheet)</small></p><h3>${n}</h3><p class="big">${MEAN[i]}</p><div class="in"><div><h4>What I did</h4><p>${a}</p></div><div><h4>What it taught me</h4><p>${b}</p></div><div><h4>What I will do next</h4><p>${c}</p></div></div>
       <div class="step2"><button type="button" class="b" data-go="${pv}">Back</button><button type="button" class="b" data-go="${nx}">Next: ${PO[nx][0]}</button></div></div>`;
     place(); if (focus) tiles[i].focus({ preventScroll: true });
     if (!calm) { const el = $('.ring b', panel), t0 = performance.now(); cancelAnimationFrame(raf); const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 1300)); el.textContent = (v * (1 - Math.pow(1 - k, 3))).toFixed(2); if (k < 1) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
   };
-  const stop = () => { clearInterval(timer); timer = 0; tour.textContent = 'Play all 12'; };
+  const stop = () => { clearInterval(timer); timer = 0; tour.textContent = 'Play all ' + N; };
   const see = el => { const r = el.getBoundingClientRect(); if (r.top < 90 || r.top > innerHeight * .75) scrollBy({ top: r.top - 100, behavior: calm ? 'instant' : 'smooth' }); };
   tiles.forEach((t, i) => { t.onclick = () => { touched = true; stop(); pick(i); if (phone()) setTimeout(() => see(t), 60); else { const r = panel.getBoundingClientRect(); if (r.bottom > innerHeight + 60) scrollBy({ top: Math.min(r.bottom - innerHeight + 24, tiles[i].getBoundingClientRect().top - 90), behavior: calm ? 'instant' : 'smooth' }); } }; if (!touch) { t.onpointerenter = () => t.classList.add('play'); t.onpointerleave = () => i !== cur && t.classList.remove('play'); } });
-  wrap.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 11, ArrowUp: 11 }[e.key]; if (!k || !e.target.closest('.tile')) return; e.preventDefault(); touched = true; stop(); pick((cur + k) % 12, true); });
+  wrap.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: N - 1, ArrowUp: N - 1 }[e.key]; if (!k || !e.target.closest('.tile')) return; e.preventDefault(); touched = true; stop(); pick((cur + k) % N, true); });
   root.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; touched = true; stop(); pick(+g.dataset.go); if (phone()) see(tiles[cur]); });
-  tour.onclick = () => { touched = true; if (timer) return stop(); tour.textContent = 'Stop'; pick((cur + 1) % 12); let n = 1; timer = setInterval(() => { if (++n > 12) return stop(); pick((cur + 1) % 12); }, 6500); };
+  tour.onclick = () => { touched = true; if (timer) return stop(); tour.textContent = 'Stop'; pick((cur + 1) % N); let n = 1; timer = setInterval(() => { if (++n > N) return stop(); pick((cur + 1) % N); }, 6500); };
   addEventListener('resize', () => cur >= 0 && place()); pick(0);
 
   /* ---------- the hand ---------- */
@@ -115,7 +111,7 @@
     await moveHand(root, r.left - H.left + r.width * .5, r.top - H.top + r.height * .55, 1300); if (touched) { hand.style.opacity = 0; return; } await tapHand(); pick(i); await wait(900); hand.style.opacity = 0;
   }), { threshold: .35 }).observe(wrap);
   /* one small picture after another moves, to invite a click */
-  if (!calm) { let seen = false, k = 3; new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(wrap); setInterval(() => { if (!seen || document.hidden) return; const old = tiles[k]; if (k !== cur && !old.matches(':hover')) old.classList.remove('play'); k = (k + 1) % 12; tiles[k].classList.add('play'); }, 2600); }
+  if (!calm) { let seen = false, k = 3; new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(wrap); setInterval(() => { if (!seen || document.hidden) return; const old = tiles[k]; if (k !== cur && !old.matches(':hover')) old.classList.remove('play'); k = (k + 1) % N; tiles[k].classList.add('play'); }, 2600); }
 
   /* ---------- what I can do: a moving picture for each skill ---------- */
   const spin = (x, y, d) => `style="transform-box:view-box;transform-origin:${x}px ${y}px;animation:po-spin ${d}s 0s infinite linear"`;
