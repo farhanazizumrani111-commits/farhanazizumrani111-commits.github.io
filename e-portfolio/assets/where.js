@@ -1,7 +1,7 @@
 /* "You are here": the name of the part that is on the screen and a line that shows how far the reader is.
    On a laptop there is also a circuit on the left: a spark runs along the line from part to part while the reader scrolls. */
 (() => {
-  const PARTS = [['#top', 'Welcome'], ['#work', 'My work'], ['#skills', 'What I can do'], ['#about', 'About me'], ['#internship', 'Internship'], ['#fyp', 'Final year project'], ['#gdp', 'Group project'], ['#more', 'More projects'], ['#visit', 'Conference visit'], ['#outcomes', 'Programme outcomes', 'Outcomes'], ['#swot', 'SWOT'], ['#next', 'My next steps', 'Next steps'], ['#cv', 'Curriculum vitae', 'CV'], ['#contact', 'Contact']].map(([s, n, k = n]) => ({ s, n, k, e: document.querySelector(s) })).filter(p => p.e);
+  const PARTS = [['#top', 'Welcome'], ['#work', 'My work'], ['#skills', 'What I can do'], ['#about', 'About me'], ['#internship', 'Internship'], ['#fyp', 'Final year project'], ['#gdp', 'Group project'], ['#more', 'More projects'], ['#visit', 'Beyond the classroom'], ['#outcomes', 'Programme outcomes', 'Outcomes'], ['#swot', 'SWOT'], ['#next', 'My next steps', 'Next steps'], ['#cv', 'Curriculum vitae', 'CV'], ['#contact', 'Contact']].map(([s, n, k = n]) => ({ s, n, k, e: document.querySelector(s) })).filter(p => p.e);
   const nav = document.getElementById('nav'), N = PARTS.length; if (!nav || N < 3) return;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, H = 44, HALF = 176, ROLL = 280, soft = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const chip = document.createElement('div'); chip.className = 'where'; chip.innerHTML = '<small>You are here</small><b></b><i></i>'; nav.querySelector('.logo').after(chip);
