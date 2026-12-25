@@ -1,0 +1,97 @@
+/* W.A.V.E, the water testing boat, modelled from the real build:
+   80 x 48 x 24 cm catamaran, orange hull, black deck, 50 W solar panel, two jet pumps, water sensor.
+   One unit here is 10 cm. */
+window.Boat = function (canvas) {
+  const T = window.THREE; if (!T) return null;
+  let R; try { R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { return null; }
+  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, .1, 120), boat = new T.Group(); S.add(boat);
+
+  /* studio light for soft reflections */
+  { const E = new T.Scene(), add = (c, i, w, h, p) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: 2 })); m.position.set(...p); m.lookAt(0, 0, 0); E.add(m); };
+    E.background = new T.Color('#0b1522'); add('#dff1ff', 7, 9, 5, [-3, 9, 3]); add('#bfe3f5', 4, 4, 8, [-10, 3, -3]); add('#f3d9a6', 5, 4, 7, [10, 3, 4]); add('#6fa8c9', 2.2, 14, 3, [0, 2, -12]); add('#ffffff', 3, 10, 1.2, [2, 6, 10]);
+    const P = new T.PMREMGenerator(R); S.environment = P.fromScene(E, .03).texture; }
+  const key = new T.DirectionalLight('#fff1da', 2.1); key.position.set(7, 11, 7); S.add(key); const rim = new T.DirectionalLight('#8fd0ee', 1.7); rim.position.set(-9, 6, -8); S.add(rim);
+
+  const M = (c, r = .45, m = 0, x = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: r, metalness: m, ...x });
+  const orange = M('#ff6a08', .38, 0, { clearcoat: .55, clearcoatRoughness: .35, side: 2 }), black = M('#15181c', .5, .05, { clearcoat: .35, clearcoatRoughness: .5, side: 2 }), dark = M('#22272d', .6, .2), white = M('#eef2f5', .4), blue = M('#1456b8', .4, 0, { clearcoat: .5 }), steel = M('#b9c2ca', .28, .9), glass = M('#cfe9f5', .08, 0, { transparent: true, opacity: .2, side: 2, depthWrite: false, clearcoat: 1 });
+  const add = (g, m, p, r, to = boat) => { const o = new T.Mesh(g, m); if (p) o.position.set(...p); if (r) o.rotation.set(...r); to.add(o); return o; };
+  const box = (w, h, d, m, p, r, to) => add(new T.BoxGeometry(w, h, d), m, p, r, to), cyl = (a, b, h, m, p, r, to, n = 28) => add(new T.CylinderGeometry(a, b, h, n), m, p, r, to);
+
+  /* hull: smooth surfaces built from the real shape */
+  const TOP = 1, SPL = .1, KEEL = -1.15, TIP = 4.05;
+  const keel = x => x < .9 ? KEEL : KEEL + (TOP - KEEL) * Math.pow((x - .9) / (TIP - .9), 2.15);
+  const outer = x => x < 0 ? 2.4 : 2.4 - .98 * Math.pow(x / TIP, 2.1);
+  const inner = x => x < 1 ? 0 : 1.02 + .4 * (x - 1) / (TIP - 1);
+  const flare = y => { const t = (y - KEEL) / (TOP - KEEL); return 1 - .13 * Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4); };
+  const surf = (f, nu, nv, m, to = boat) => { const p = [], id = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) p.push(...f(i / nu, j / nv)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; id.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(id); g.computeVertexNormals(); return add(g, m, null, null, to); };
+  const X = u => -4 + (TIP + 4) * (u < .5 ? u * 1.02 : .51 + (u - .5) * .98);
+  for (const s of [1, -1]) {
+    surf((u, v) => { const x = X(u), k = keel(x), b = Math.max(SPL, k), y = k + (b - k) * v; return [x, y, s * outer(x) * flare(y)]; }, 70, 14, orange);
+    surf((u, v) => { const x = X(u), b = Math.max(SPL, keel(x)), y = b + (TOP - b) * v; return [x, y, s * outer(x) * flare(y)]; }, 70, 8, black);
+    surf((u, v) => { const x = X(u), y = keel(x), a = inner(x), z = a + (outer(x) * flare(y) - a) * v; return [x, y, s * z]; }, 70, 6, orange);
+    surf((u, v) => { const x = X(u), a = inner(x); return [x, TOP + .07 * Math.sin(v * Math.PI), s * (a + (outer(x) - a) * v)]; }, 70, 8, black);
+    surf((u, v) => { const x = 1 + (TIP - 1) * u, k = keel(x); return [x, k + (TOP - k) * v, s * inner(x)]; }, 36, 8, orange);
+    const lip = new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const x = X(i / 39); return new T.Vector3(x, TOP + .01, s * outer(x)); })); add(new T.TubeGeometry(lip, 90, .055, 8), black);
+    const seam = new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const x = -4 + 7.1 * i / 39; return new T.Vector3(x, SPL, s * (outer(x) * flare(SPL) + .008)); })); add(new T.TubeGeometry(seam, 90, .014, 6), dark);
+  }
+  surf((u, v) => { const y = KEEL + (TOP - KEEL) * v; return [1, y, (u * 2 - 1) * 1.03]; }, 2, 8, orange);
+  surf((u, v) => { const y = KEEL + (SPL - KEEL) * v; return [-4, y, (u * 2 - 1) * 2.4 * flare(y)]; }, 12, 8, orange); surf((u, v) => { const y = SPL + (TOP - SPL) * v; return [-4, y, (u * 2 - 1) * 2.4 * flare(y)]; }, 12, 6, black);
+
+  /* equipment bay */
+  { const sh = new T.Shape(), o = 1.85; sh.moveTo(-3.55, -o); sh.lineTo(-.9, -o); sh.absarc(-.9, 0, o, -Math.PI / 2, Math.PI / 2, false); sh.lineTo(-3.55, o); sh.closePath(); const h = new T.Path(), i = 1.66; h.moveTo(-3.36, -i); h.lineTo(-.9, -i); h.absarc(-.9, 0, i, -Math.PI / 2, Math.PI / 2, false); h.lineTo(-3.36, i); h.closePath(); sh.holes.push(h);
+    const g = new T.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 3, curveSegments: 40 }); add(g, black, [0, TOP - .02, 0], [-Math.PI / 2, 0, 0]);
+    const f = new T.Shape(); f.moveTo(-3.36, -i); f.lineTo(-.9, -i); f.absarc(-.9, 0, i, -Math.PI / 2, Math.PI / 2, false); f.lineTo(-3.36, i); f.closePath(); add(new T.ShapeGeometry(f, 40), orange, [0, TOP + .085, 0], [-Math.PI / 2, 0, 0]); }
+
+  /* sealed electronics box with my wiring */
+  const pcb = new T.Group(); boat.add(pcb); pcb.position.set(-1.85, 1.2, -.55); box(2.1, .1, 1.75, white, [0, 0, 0], null, pcb); box(1.95, .05, 1.6, M('#0f5a3c', .45, .1), [0, .09, 0], null, pcb);
+  const chip = box(.52, .1, .3, M('#c9d0d6', .25, .85), [.18, .17, 0], null, pcb); box(.8, .05, .42, M('#101418', .5), [.1, .13, 0], null, pcb); box(.42, .16, .5, M('#b3261e', .5), [-.68, .19, .45], null, pcb); box(.42, .16, .5, M('#b3261e', .5), [-.68, .19, -.42], null, pcb); box(.5, .09, .42, M('#174ea6', .45), [.68, .15, .5], null, pcb); box(.42, .12, .3, M('#1d6e8f', .45), [.7, .16, -.5], null, pcb); cyl(.07, .07, .16, dark, [-.2, .19, .58], null, pcb); cyl(.07, .07, .16, dark, [-.02, .19, .58], null, pcb);
+  const leds = ['#6dffb0', '#ffcf6d', '#7fd6ff'].map((c, i) => add(new T.SphereGeometry(.028, 10, 8), new T.MeshBasicMaterial({ color: c }), [.45 + i * .12, .14, -.2], null, pcb));
+  const lid = new T.Group(); pcb.add(lid); box(2.2, .5, 1.85, glass, [0, .3, 0], null, lid);
+  box(1.35, .42, .62, M('#1a1d22', .5, .1, { clearcoat: .5 }), [-2.2, 1.32, 1.05]); box(1.36, .1, .63, M('#1d6fd1', .4), [-2.2, 1.34, 1.05]);
+  cyl(.026, .04, 1.15, dark, [-3.45, 2.0, -1.62]); cyl(.075, .075, .3, dark, [-3.45, 2.65, -1.62]);
+
+  /* two jet pumps under the stern */
+  const jets = []; for (const s of [1, -1]) { cyl(.3, .32, .34, blue, [-3.45, -1.5, s * 1.5]); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; box(.02, .3, .05, M('#0d3f8c', .5), [-3.45 + Math.cos(a) * .315, -1.5, s * 1.5 + Math.sin(a) * .315], [0, -a, 0]); } cyl(.24, .26, .4, white, [-3.45, -1.22, s * 1.5]); cyl(.13, .13, .5, white, [-3.75, -1.25, s * 1.5], [0, 0, Math.PI / 2]); jets.push(new T.Vector3(-4.05, -1.25, s * 1.5)); }
+
+  /* water sensor */
+  cyl(.19, .19, 1.15, dark, [-.6, -1.35, 2.78]); cyl(.2, .2, .3, steel, [-.6, -.62, 2.78]); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; box(.03, 1.0, .03, black, [-.6 + Math.cos(a) * .2, -1.35, 2.78 + Math.sin(a) * .2]); } const tips = [0, 1, 2, 3].map(i => { const a = i / 4 * 6.283; return cyl(.03, .03, .16, steel, [-.6 + Math.cos(a) * .09, -2.0, 2.78 + Math.sin(a) * .09]); }); box(.5, .12, .7, orange, [-.6, 1.02, 2.55]);
+
+  /* solar panel on its frame; it lifts to show the inside */
+  const sun = new T.Group(); boat.add(sun); { const orange = M('#ff6a08', .38, 0, { clearcoat: .55, clearcoatRoughness: .35 }), black = M('#15181c', .5, .05, { clearcoat: .35 }), white = M('#eef2f5', .4), dark = M('#22272d', .6, .2); const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#081026'; x.fillRect(0, 0, 1024, 512); const nx = 16, ny = 4, w = 1024 / nx, h = 512 / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const g = x.createLinearGradient(i * w, j * h, i * w + w, j * h + h); g.addColorStop(0, '#0e1b3f'); g.addColorStop(1, '#0a1330'); x.fillStyle = g; x.fillRect(i * w + 2, j * h + 2, w - 4, h - 4); x.strokeStyle = 'rgba(190,210,235,.55)'; x.lineWidth = 1.4; for (let k = 1; k < 4; k++) { x.beginPath(); x.moveTo(i * w, j * h + k * h / 4); x.lineTo(i * w + w, j * h + k * h / 4); x.stroke(); } } x.fillStyle = '#e8eef5'; for (let i = 4; i < nx; i += 4) { x.save(); x.translate(i * w, 256); x.rotate(.785); x.fillRect(-7, -7, 14, 14); x.restore(); } x.fillRect(0, 254, 1024, 4);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const cell = M('#ffffff', .16, .25, { map: t, clearcoat: 1, clearcoatRoughness: .08 }); box(7.1, .07, 3.5, white, [-.42, 2.2, 0], null, sun); const f = add(new T.PlaneGeometry(6.86, 3.28), cell, [-.42, 2.242, 0], [-Math.PI / 2, 0, 0], sun);
+    for (const s of [1, -1]) { box(2.5, .16, .42, orange, [-2.85, 2.15, s * 1.86], null, sun); box(.22, 1.1, .3, orange, [-3.85, 1.6, s * 1.9], null, sun); box(2.9, .14, .3, black, [.2, 2.14, s * 1.82], null, sun); box(.16, 1.05, .16, black, [1.1, 1.6, s * 1.7], null, sun); box(.16, 1.0, .16, black, [-1.5, 1.62, s * 1.95], null, sun); } box(.5, .12, .3, dark, [2.6, 2.3, 0], null, sun); }
+
+  /* wiring: thin cables that light up */
+  const V = (...a) => new T.Vector3(...a), wires = []; const wire = (c, pts, r = .035) => { const k = new T.CatmullRomCurve3(pts, false, 'catmullrom', .4), m = new T.MeshStandardMaterial({ color: new T.Color(c).multiplyScalar(.35), roughness: .5, emissive: c, emissiveIntensity: .05, envMapIntensity: .3, toneMapped: false }), o = add(new T.TubeGeometry(k, 80, r, 8), m); const dots = Array.from({ length: 5 }, () => add(new T.SphereGeometry(r * 2.1, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(c).lerp(new T.Color('#fff'), .5), transparent: true, opacity: 0, toneMapped: false }))); wires.push({ k, m, dots, o }); };
+  const px = -1.85, pz = -.55; wire('#ff4438', [V(-1.6, 1.55, 1.0), V(-1.7, 1.75, .55), V(-2.3, 1.55, .1), V(px - .68, 1.42, pz + .45)], .045); wire('#ff4438', [V(px - .68, 1.42, pz + .45), V(-3.0, 1.6, .5), V(-3.5, 1.35, 1.2), V(-3.62, .2, 1.52), V(-3.45, -1.05, 1.5)], .045); wire('#ff4438', [V(px - .68, 1.42, pz - .42), V(-3.0, 1.6, -1.1), V(-3.55, 1.3, -1.4), V(-3.62, .2, -1.52), V(-3.45, -1.05, -1.5)], .045);
+  wire('#ffb23e', [V(-1.6, 1.5, 1.15), V(-1.0, 1.75, .7), V(-1.15, 1.6, .2), V(px + .3, 1.42, pz + .1)]); wire('#39d9ff', [V(-.6, -.5, 2.78), V(-.6, .5, 2.86), V(-.62, 1.25, 2.6), V(-.4, 1.62, 1.6), V(-.75, 1.62, .2), V(px + .68, 1.4, pz + .5)]); wire('#39d9ff', [V(px + .68, 1.4, pz + .5), V(px + .55, 1.55, pz + .2), V(px + .3, 1.42, pz)]); wire('#7f9bff', [V(px + .7, 1.4, pz - .5), V(-1.6, 1.72, -1.45), V(-2.7, 1.55, -1.6), V(-3.45, 1.5, -1.62)]); wire('#ffd95e', [V(-.2, 2.12, 0), V(-.55, 1.75, .6), V(-1.2, 1.6, 1.0), V(-1.6, 1.5, 1.05)]);
+
+  /* AI: five water classes above the chip */
+  const ai = new T.Group(); boat.add(ai); ai.position.set(-1.65, 1.42, -.55); const CL = [['A', '#5ec8ff'], ['B', '#43e0b8'], ['C', '#8fe36a'], ['D', '#ffc34d'], ['E', '#ff6b5e']]; const tag = CL.map(([n, c], i) => { const k = document.createElement('canvas'); k.width = k.height = 160; const x = k.getContext('2d'); x.beginPath(); x.arc(80, 80, 66, 0, 7); x.fillStyle = c; x.globalAlpha = .24; x.fill(); x.globalAlpha = 1; x.lineWidth = 7; x.strokeStyle = c; x.stroke(); x.fillStyle = '#fff'; x.font = '600 74px Figtree,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 80, 85); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(k), transparent: true, opacity: 0, depthTest: false, toneMapped: false })); s.renderOrder = 12; s.material.map.colorSpace = T.SRGBColorSpace; const a = (i - 2) * .42; s.position.set(Math.sin(a) * 3.0, .75 + Math.cos(a) * 1.75, 0); s.scale.setScalar(.8); ai.add(s); const g = new T.BufferGeometry().setFromPoints(new T.QuadraticBezierCurve3(V(0, 0, 0), V(0, 1.1, 0), s.position.clone()).getPoints(30)); const l = new T.Line(g, new T.LineBasicMaterial({ color: c, transparent: true, opacity: 0, depthTest: false, toneMapped: false })); l.renderOrder = 11; ai.add(l); return { s, l }; });
+
+  /* water with the lily pads of the real test lake */
+  const wave = `float w(vec2 p,float t){return .085*sin(p.x*.8+t*.9)+.06*sin(p.y*1.25-t*1.15+p.x*.35)+.032*sin((p.x+p.y)*2.3+t*1.9);}`, wv = (x, z, t) => .085 * Math.sin(x * .8 + t * .9) + .06 * Math.sin(z * 1.25 - t * 1.15 + x * .35) + .032 * Math.sin((x + z) * 2.3 + t * 1.9);
+  const WY = -.42, uni = { t: { value: 0 }, cam: { value: cam.position }, a: { value: .8 } }; const wg = new T.CircleGeometry(15, 96, 0, 6.2832); { const p = []; const id = []; const nr = 70, na = 140; for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) { const r = 15 * i / nr, a = j / na * 6.28319; p.push(r * Math.cos(a), 0, r * Math.sin(a)); } for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; id.push(a, a + 1, b, b, a + 1, b + 1); } wg.deleteAttribute('normal'); wg.deleteAttribute('uv'); wg.setAttribute('position', new T.Float32BufferAttribute(p, 3)); wg.setIndex(id); }
+  const water = new T.Mesh(wg, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, vertexShader: `uniform float t;varying vec3 q;${wave}void main(){vec3 p=position;p.y+=w(p.xz,t);q=p;q.y+=${WY.toFixed(2)};gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader: `uniform float t,a;uniform vec3 cam;varying vec3 q;${wave}void main(){float e=.05;vec2 p=q.xz;float h=w(p,t)+.012*sin(p.x*7.+t*3.)*sin(p.y*6.-t*2.4);float hx=w(p+vec2(e,0.),t)+.012*sin((p.x+e)*7.+t*3.)*sin(p.y*6.-t*2.4);float hz=w(p+vec2(0.,e),t)+.012*sin(p.x*7.+t*3.)*sin((p.y+e)*6.-t*2.4);vec3 n=normalize(vec3(h-hx,e,h-hz));vec3 v=normalize(cam-q);float f=.04+.96*pow(1.-max(dot(n,v),0.),4.2);vec3 deep=vec3(.014,.085,.125),sky=vec3(.36,.62,.72);vec3 r=reflect(-v,n);float s=pow(max(dot(r,normalize(vec3(.5,.72,.5))),0.),130.);float g=pow(max(dot(r,normalize(vec3(-.6,.42,-.55))),0.),38.);vec3 c=mix(deep,sky,f)+vec3(1.,.93,.78)*s*1.5+vec3(.45,.75,.9)*g*.32;float d=length(p);vec2 b=abs(p)-vec2(3.9,2.25);float ed=length(max(b,0.))+min(max(b.x,b.y),0.);c+=vec3(.55,.75,.82)*.16*smoothstep(.55,.0,abs(ed-.12-.08*sin(p.x*5.+t*2.)));float al=a*smoothstep(14.6,7.,d)*mix(.72,.97,f);gl_FragColor=vec4(c,al);}` })); water.position.y = WY; water.renderOrder = 2; S.add(water);
+  const pads = []; { const sh = new T.Shape(); sh.absarc(0, 0, 1, .28, 6.0, false); sh.lineTo(0, 0); const g = new T.ShapeGeometry(sh, 24); let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, r = 5.7 + rnd() * 6.6, m = new T.Mesh(g, M(new T.Color().setHSL(.29 + rnd() * .06, .45, .035 + rnd() * .04), .7, 0, { side: 2, envMapIntensity: .45, transparent: true, opacity: Math.min(1, (13.4 - r) / 3) })), k = .28 + rnd() * .42; m.rotation.set(-Math.PI / 2, 0, rnd() * 6.283); m.scale.setScalar(k); m.position.set(Math.cos(a) * r, WY + .05, Math.sin(a) * r); m.renderOrder = 3; S.add(m); pads.push(m); } }
+
+  /* camera and modes */
+  const MODES = { whole: { r: 18.6, el: .42, t: [0, .5, 0], lift: 0 }, ai: { r: 12.4, el: .5, t: [-1.5, 2.15, -.4], lift: 1, ai: 1 }, wiring: { r: 10.8, el: .78, t: [-1.7, .8, .3], lift: 1, w: 1 }, result: { r: 19.5, el: .3, t: [0, .4, 0], lift: 0 } };
+  let mode = MODES.whole, az = .8, el = .42, r = 17, zoom = 1, lift = 0, gW = 0, gA = 0, pause = 0, dEl = 0, tx = new T.Vector3(0, .5, 0), on = false, last = 0, time = 0, side = 0; const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const size = () => { const w = canvas.clientWidth || 2, h = canvas.clientHeight || 2; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (w > 900) cam.setViewOffset(w, h, side * w * .195, 0, w, h); else cam.setViewOffset(w, h, 0, h * .17, w, h); };
+  const mixTo = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+  const frame = now => { if (!on) return; const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; const mv = still.matches ? 0 : dt; time += mv; const m = mode;
+    if (now > pause) az += mv * .16; el = mixTo(el, Math.max(.08, Math.min(1.35, m.el + dEl)), 4, dt); r = mixTo(r, m.r * zoom * (innerWidth > 900 ? 1 : 1.75), 3, dt); lift = mixTo(lift, m.lift, 2.6, dt); gW = mixTo(gW, m.w || 0, 3, dt); gA = mixTo(gA, m.ai || 0, 3, dt); tx.lerp(new T.Vector3(...m.t), 1 - Math.exp(-3 * dt));
+    cam.position.set(tx.x + r * Math.cos(el) * Math.cos(az), tx.y + r * Math.sin(el), tx.z + r * Math.cos(el) * Math.sin(az)); cam.lookAt(tx);
+    const h = wv(0, 0, time); boat.position.y = h * .8 + .02; boat.rotation.z = (wv(2.5, 0, time) - wv(-2.5, 0, time)) * .16; boat.rotation.x = -(wv(0, 1.6, time) - wv(0, -1.6, time)) * .16;
+    sun.position.y = lift * 3.1; sun.rotation.z = lift * .1; sun.position.x = lift * 1.2; lid.position.y = lift * .55; lid.children[0].material.opacity = .2 - lift * .13; { const op = Math.max(0, 1 - lift * 1.25); sun.visible = op > .02; sun.traverse(o => { if (o.material) { o.material.transparent = op < .99; o.material.opacity = op; o.material.depthWrite = op > .6; } }); }
+    pads.forEach(p => p.position.y = WY + .035 + wv(p.position.x, p.position.z, time)); uni.t.value = time; uni.a.value = .86 - gW * .3; leds.forEach((l, i) => l.scale.setScalar(Math.sin(time * 5 + i * 2) > 0 ? 1.4 : .7));
+    wires.forEach((w, i) => { w.m.emissiveIntensity = .06 + gW * .85 + ((i === 4 || i === 5) ? gA * .9 : 0); w.dots.forEach((d, k) => { const u = (time * .32 + k / 5 + i * .13) % 1; w.k.getPointAt(u, d.position); d.material.opacity = Math.max(gW, (i === 4 || i === 5) ? gA : 0); }); });
+    ai.rotation.y = Math.PI / 2 - az; const c = Math.floor(time / 2.2) % 5, pick = [2, 2, 1, 2, 4][c]; tag.forEach((t, i) => { const hot = i === pick ? 1 : .28; t.s.material.opacity = mixTo(t.s.material.opacity, gA * hot, 6, dt); t.l.material.opacity = mixTo(t.l.material.opacity, gA * hot * .9, 6, dt); t.s.scale.setScalar(mixTo(t.s.scale.x, i === pick ? 1.02 : .74, 6, dt)); }); chip.material.emissive.set('#7fe3ff'); chip.material.emissiveIntensity = gA * (.7 + .5 * Math.sin(time * 6));
+    R.render(S, cam); requestAnimationFrame(frame); };
+  addEventListener('resize', size); size();
+  return { warm() { if (R.compileAsync) R.compileAsync(S, cam).catch(() => {}); }, set(n) { if (MODES[n]) { mode = MODES[n]; dEl = 0; } }, play(v) { if (v === on) return; on = v; if (v) { size(); last = performance.now(); requestAnimationFrame(frame); } }, drag(x, y) { az += x * .006; dEl += y * .004; dEl = Math.max(-.7, Math.min(.9, dEl)); pause = performance.now() + 2600; }, zoom(k) { zoom = Math.max(.45, Math.min(1.7, zoom * k)); }, side(v) { side = v; size(); }, shot() { last = performance.now(); on = true; frame(last + 16); } };
+};
