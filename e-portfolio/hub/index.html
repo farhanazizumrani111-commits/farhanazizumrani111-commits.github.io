@@ -92132,7 +92132,7 @@ Object.assign(__e,{});})(__m["main"]);
     const step = n => { const dt = Math.min(.05, (n - last) / 1000); last = n;
       if (!H.manual && performance.now() > idle) { const s = VIEWS[mode]; if (free || (s && s.spin)) orbit(-dt * .11, 0); else { sway += dt; orbit(Math.cos(sway * .35) * dt * .045, 0); } }
       requestAnimationFrame(step); };
-    requestAnimationFrame(step); out('ready');
+    requestAnimationFrame(step); let shown = 0; const tell = () => { if (++shown < 6) requestAnimationFrame(tell); else out('ready'); }; requestAnimationFrame(tell);   /* only when the right view is really on the screen */
     H.R.domElement.addEventListener('pointerdown', () => idle = performance.now() + 4000);
     H.R.domElement.addEventListener('wheel', () => idle = performance.now() + 4000, { passive: true });
   };

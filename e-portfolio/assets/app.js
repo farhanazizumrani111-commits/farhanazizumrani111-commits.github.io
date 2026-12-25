@@ -29,12 +29,12 @@
   let hubReady = false, hubOn = false, hubView = 'spin', netOn = true, boat = null;
   const boatC = $('#boat');
   const stage = {
-    hub: { set(v, el) { hubView = v; const n = el.dataset.net !== 'off'; if (!hubReady) return; toHub({ t: 'view', n: v }); if (n !== netOn) { netOn = n; toHub({ t: 'net', on: n }); } }, play(v) { hubOn = v; if (v && !frame.src) frame.src = 'hub/index.html?embed'; if (hubReady) toHub({ t: 'play', on: v }); }, drag(x, y) { toHub({ t: 'drag', x, y }); }, zoom(k) { toHub({ t: 'zoom', k }); } },
+    hub: { set(v, el) { hubView = v; const n = el.dataset.net !== 'off'; if (!hubReady) return; toHub({ t: 'view', n: v }); if (n !== netOn) { netOn = n; toHub({ t: 'net', on: n }); } }, play(v) { hubOn = v; if (v && !frame.src) frame.src = 'hub/index.html?embed&v=8'; if (hubReady) toHub({ t: 'play', on: v }); }, drag(x, y) { toHub({ t: 'drag', x, y }); }, zoom(k) { toHub({ t: 'zoom', k }); } },
     boat: { set(v) { boat && boat.set(v); }, play(v) { if (v && !boat && window.Boat) { boat = window.Boat(boatC); if (boat) { boat.split(low.matches); boat.side(-1); } else $('#gdp').classList.add('flat'); } boat && boat.play(v); }, drag(x, y) { boat && boat.drag(x, y); }, zoom(k) { boat && boat.zoom(k); } }
   };
   addEventListener('message', e => { if (e.data && e.data.hub === 'ready') { hubReady = true; frame.classList.add('ok'); frame.closest('.stage').classList.add('live'); $('#hubload').classList.add('off'); toHub({ t: 'split', on: low.matches }); toHub({ t: 'view', n: hubView }); toHub({ t: 'play', on: hubOn }); if (!netOn) toHub({ t: 'net', on: false }); } });
   /* start loading the hub a little early, pause everything that is not on screen */
-  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !frame.src) frame.src = 'hub/index.html?embed'; }), { rootMargin: '3600px 0px' }); near.observe($('#fyp'));
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !frame.src) frame.src = 'hub/index.html?embed&v=8'; }), { rootMargin: '3600px 0px' }); near.observe($('#fyp'));
   /* prepare the boat before it is needed, in a quiet moment, so that scrolling stays smooth */
   const early = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || boat || !window.Boat) return; early.disconnect(); (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { if (boat) return; boat = window.Boat(boatC); if (boat) { boat.split(low.matches); boat.side(-1); boat.play(false); boat.warm && boat.warm(); } else $('#gdp').classList.add('flat'); }, { timeout: 1500 }); }), { rootMargin: '2200px 0px' }); early.observe($('#gdp'));
   $$('.story').forEach(s => { const st = stage[s.dataset.stage];
