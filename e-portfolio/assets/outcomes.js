@@ -71,21 +71,20 @@
   ];
 
   /* ---------- cards and panel ---------- */
-  /* the module document (December 2025) has 11 programme learning outcomes (PLO). My score sheet has 12 outcomes (PO): its numbers 6 and 7 are both in PLO6 */
-  const N = PO.length, OLD = ['PO1', 'PO2', 'PO3', 'PO4', 'PO5', 'PO6, 7', 'PO8', 'PO9', 'PO10', 'PO11', 'PO12'];
+  const N = PO.length;
   const root = $('#po'), word = touch ? 'Tap' : 'Click';
   root.innerHTML = `<div class="ask"><span class="tapper">${HAND}</span><p><b>${word} any card.</b> It opens below and shows what the outcome means, what I did and what I learned.</p><button class="b tour" type="button">Play all ${N}</button></div>
-    <div class="tiles" role="tablist" aria-label="The ${N} programme learning outcomes">${PO.map(([n, v], i) => `<button type="button" role="tab" class="tile" id="pot${i}" aria-controls="popanel" aria-selected="false" tabindex="-1">${pic(i)}<span class="no">PLO${i + 1}<small>${OLD[i]}</small></span><strong>${n}</strong><span class="sco${v < 1 ? ' lowr' : ''}">${v.toFixed(2)}</span><i class="open" aria-hidden="true"></i></button>`).join('')}<div class="why" role="note"><b>Why 11 and not 12?</b><p>Society (PO6) and environment (PO7) are now one outcome: PLO6.</p></div></div>
+    <div class="tiles" role="tablist" aria-label="The ${N} programme learning outcomes">${PO.map(([n, v], i) => `<button type="button" role="tab" class="tile" id="pot${i}" aria-controls="popanel" aria-selected="false" tabindex="-1">${pic(i)}<span class="no">PLO${i + 1}</span><strong>${n}</strong><span class="sco${v < 1 ? ' lowr' : ''}">${v.toFixed(2)}</span><i class="open" aria-hidden="true"></i></button>`).join('')}</div>
     <div class="g panel" id="popanel" role="tabpanel" tabindex="-1"></div>`;
-  const tiles = $$('.tile', root), panel = $('#popanel'), wrap = $('.tiles', root), tour = $('.tour', root), cells = [...tiles, $('.why', root)]; let cur = -1, touched = false, timer = 0, raf = 0;
+  const tiles = $$('.tile', root), panel = $('#popanel'), wrap = $('.tiles', root), tour = $('.tour', root); let cur = -1, touched = false, timer = 0, raf = 0;
 
-  const place = () => { if (phone()) { const cols = getComputedStyle(wrap).gridTemplateColumns.split(' ').length, last = Math.min(cells.length - 1, Math.floor(cur / cols) * cols + cols - 1); if (cells[last].nextElementSibling !== panel) cells[last].after(panel); } else if (wrap.nextElementSibling !== panel) wrap.after(panel); const t = tiles[cur].getBoundingClientRect(), p = panel.getBoundingClientRect(); panel.style.setProperty('--ax', Math.round(t.left + t.width / 2 - p.left) + 'px'); };
+  const place = () => { if (phone()) { const row = tiles.filter(t => Math.abs(t.offsetTop - tiles[cur].offsetTop) < 9), last = row[row.length - 1]; if (last.nextElementSibling !== panel) last.after(panel); } else if (wrap.nextElementSibling !== panel) wrap.after(panel); const t = tiles[cur].getBoundingClientRect(), p = panel.getBoundingClientRect(); panel.style.setProperty('--ax', Math.round(t.left + t.width / 2 - p.left) + 'px'); };
   const pick = (i, focus) => {
     if (i === cur) return; cur = i; const [n, v, a, b, c] = PO[i], nx = (i + 1) % N, pv = (i + N - 1) % N;
     tiles.forEach((t, k) => { t.classList.toggle('sel', k === i); t.classList.toggle('play', k === i); t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; });
     panel.setAttribute('aria-labelledby', 'pot' + i);
     panel.innerHTML = `<div class="show play">${pic(i)}<div class="ring${v < 1 ? ' lowr' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle class="val" cx="50" cy="50" r="43" pathLength="100" style="--to:${100 - v * 100}"/></svg><b>${v.toFixed(2)}</b><span>my score</span></div></div>
-      <div class="tell"><p class="tag">PLO${i + 1} <small>(${OLD[i].replace(', ', ' and PO')} on my score sheet)</small></p><h3>${n}</h3><p class="big">${MEAN[i]}</p><div class="in"><div><h4>What I did</h4><p>${a}</p></div><div><h4>What it taught me</h4><p>${b}</p></div><div><h4>What I will do next</h4><p>${c}</p></div></div>
+      <div class="tell"><p class="tag">PLO${i + 1}</p><h3>${n}</h3><p class="big">${MEAN[i]}</p><div class="in"><div><h4>What I did</h4><p>${a}</p></div><div><h4>What it taught me</h4><p>${b}</p></div><div><h4>What I will do next</h4><p>${c}</p></div></div>
       <div class="step2"><button type="button" class="b" data-go="${pv}">Back</button><button type="button" class="b" data-go="${nx}">Next: ${PO[nx][0]}</button></div></div>`;
     place(); if (focus) tiles[i].focus({ preventScroll: true });
     if (!calm) { const el = $('.ring b', panel), t0 = performance.now(); cancelAnimationFrame(raf); const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 1300)); el.textContent = (v * (1 - Math.pow(1 - k, 3))).toFixed(2); if (k < 1) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
