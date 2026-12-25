@@ -47,44 +47,52 @@
   const size = () => { W = innerWidth; H = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * q); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); };
   const D = new T.Object3D();
 
-  /* two bigger boxes with words, only in the first part of the page: a click on them goes to the contact form and to the CV */
-  const SAY = [['Hire me', ['Hire', 'me'], '#contact', 'Hire me: go to the contact form'], ['Graduate 2027', ['Graduate', '2027'], '#cv', 'Graduate 2027: go to my CV']], hero = document.querySelector('.hero');
-  const ZB = 2.2, HB = K * (CZ - ZB), colour = n => { const e = document.createElement('i'); e.style.color = `var(${n})`; document.body.append(e); const m = getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(x => x / 255); e.remove(); return m; };
-  const paint = (cv, lines) => { const g = cv.getContext('2d'); cv.width = cv.height = 512; g.clearRect(0, 0, 512, 512); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; let px = 190; do { g.font = `${px -= 4}px Marcellus, serif`; } while (Math.max(...lines.map(l => g.measureText(l).width)) > 404); lines.forEach((l, i) => g.fillText(l, 256, 262 + (i - .5) * Math.min(px * 1.02, 158))); };
-  const big = hero ? SAY.map(([, lines, href, label], i) => {
-    const cv = document.createElement('canvas'); paint(cv, lines); const map = new T.CanvasTexture(cv); map.anisotropy = 4;
-    const m = new T.Mesh(geo.clone(), new T.ShaderMaterial({ transparent: true, uniforms: { map: { value: map }, say: { value: new T.Vector3() }, body: { value: new T.Vector3() }, ice: mat.uniforms.ice, gold: mat.uniforms.gold, g: { value: 0 }, f: { value: 1 } },
-      vertexShader: `varying vec3 n,e;varying vec2 u;void main(){vec4 w=modelMatrix*vec4(position,1.);n=normalize(mat3(modelMatrix)*normal);e=normalize(cameraPosition-w.xyz);u=uv;gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader: `precision highp float;uniform sampler2D map;uniform vec3 say,body,ice,gold;uniform float g,f;varying vec3 n,e;varying vec2 u;
-        void main(){vec3 N=normalize(n),V=normalize(e),q=reflect(-V,N);float fr=pow(1.-max(dot(N,V),0.),2.2),top=smoothstep(.55,.95,q.y),side=smoothstep(.72,.98,dot(q,normalize(vec3(.8,.15,.55))));
-        vec2 b=min(u,1.-u);float rim=1.-smoothstep(.012,.05,min(b.x,b.y)),tx=texture2D(map,u).a;
-        vec3 c=body*(.62+.42*(N.y*.5+.5))+ice*top*.22+gold*side*.18+ice*fr*.34+say*rim*(.34+g*.5)+body*g*.35;c=mix(c,say*(1.+g*.18),tx);
-        gl_FragColor=vec4(c,clamp(.80+fr*.2+rim*.2+tx+g*.1,0.,1.)*f);}` }));
-    ['tint', 'glow', 'fade'].forEach(k => m.geometry.deleteAttribute(k)); m.renderOrder = 3; m.visible = false; m.frustumCulled = false; S.add(m);
-    const a = document.createElement('a'); a.className = 'wordbox'; a.href = href; a.setAttribute('aria-label', label); a.hidden = true; document.body.append(a);
-    const b = { m, a, cv, lines, map, x: 0, y: 0, s: 0, o: new T.Vector2(), w: new T.Vector2(), g: 0, hot: false, turn: 0, ph: i * 2.1 }; a.onpointerenter = a.onfocus = () => { b.hot = true; }; a.onpointerleave = a.onblur = () => { b.hot = false; }; return b;
-  }) : [];
-  const dress = () => big.forEach(b => { b.m.material.uniforms.say.value.set(...colour('--gold')); const k = LOOK.cubes[1], day = document.documentElement.dataset.look === 'day'; b.m.material.uniforms.body.value.set(...k.map((x, i) => day ? x * 1.04 : x * .82 + LOOK.ink[i] * .5)); });
+  /* the words "Hire me" and "Graduate 2027" float among the cubes, only in the first part of the page.
+     Every letter is a small solid piece: the pointer pushes the letters away, then they come back and form the word again */
+  const hero = document.querySelector('.hero'), SAY = hero ? ['Hire me', 'Graduate 2027'] : [], ZW = 1.2, HW = K * (CZ - ZW), EM = 92, CELL = 128, COLS = 8, ROWS = 3, LAYERS = 10;
+  const pen = document.createElement('canvas'), big = SAY.map((say, i) => ({ say, x: 0, y: 0, em: 0, w: 0, on: false, ph: i * 2.6 + .7, all: [...say].map((c, k) => ({ c, k })).filter(l => l.c !== ' ').map(l => ({ ...l, x: 0, o: new T.Vector3(), w: new T.Vector3(), q: new T.Vector3(), v: new T.Vector3(), g: 0 })) })), bits = big.flatMap(b => b.all), M = Math.max(1, bits.length);
+  pen.width = CELL * COLS; pen.height = CELL * ROWS; const ink = new T.CanvasTexture(pen); ink.anisotropy = 4;
+  const paint = () => { const g = pen.getContext('2d'); g.clearRect(0, 0, pen.width, pen.height); g.font = `${EM}px Marcellus, serif`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; bits.forEach((l, i) => g.fillText(l.c, (i % COLS + .5) * CELL, Math.floor(i / COLS) * CELL + 96)); g.textAlign = 'left'; big.forEach(b => { const full = g.measureText(b.say).width; b.w = full / EM; b.all.forEach(l => { l.x = (g.measureText(b.say.slice(0, l.k)).width + g.measureText(l.c).width / 2 - full / 2) / EM; }); }); ink.needsUpdate = true; };
+  /* one letter = ten thin layers, so it looks solid when it turns */
+  const lg = new T.BufferGeometry(), lp = [], lu = [], ll = [], li = []; for (let k = 0; k < LAYERS; k++) { const z = (k / (LAYERS - 1) - .5) * .13, n = k * 4; lp.push(-.5, -.5, z, .5, -.5, z, .5, .5, z, -.5, .5, z); lu.push(0, 0, 1, 0, 1, 1, 0, 1); for (let m = 0; m < 4; m++) ll.push(k / (LAYERS - 1)); li.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+  const cellA = new Float32Array(M * 2), litA = new Float32Array(M), seeA = new Float32Array(M); bits.forEach((_, i) => { cellA[i * 2] = i % COLS; cellA[i * 2 + 1] = Math.floor(i / COLS); });
+  lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(lu, 2)); lg.setAttribute('lay', new T.Float32BufferAttribute(ll, 1)); lg.setIndex(li); lg.setAttribute('cell', new T.InstancedBufferAttribute(cellA, 2)); const aL = new T.InstancedBufferAttribute(litA, 1), aS = new T.InstancedBufferAttribute(seeA, 1); lg.setAttribute('lit', aL); lg.setAttribute('see', aS);
+  const lm = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { map: { value: ink }, say: { value: new T.Vector3() }, body: { value: new T.Vector3() }, ice: mat.uniforms.ice, time: { value: 0 } },
+    vertexShader: `attribute float lay,lit,see;attribute vec2 cell;varying vec2 u;varying vec3 n,w;varying float k,g,f;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(instanceMatrix)*vec3(0.,0.,1.));u=vec2((cell.x+uv.x)/8.,1.-(cell.y+1.-uv.y)/3.);k=lay;g=lit;f=see;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader: `precision highp float;uniform sampler2D map;uniform vec3 say,body,ice;uniform float time;varying vec2 u;varying vec3 n,w;varying float k,g,f;
+      void main(){float a=texture2D(map,u).a,c=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.);if(c<.12)discard;vec3 N=normalize(n);float face=N.z<0.?1.-k:k,top=smoothstep(.93,1.,face);
+      float shine=smoothstep(.55,1.,1.-abs(fract((w.x+w.y*.6)*.16-time*.05)-.5)*2.);
+      vec3 side=mix(body*.75,say*.62,face*.75),front=say*(.86+.16*N.y+.10*N.x)+ice*shine*.20;vec3 o=mix(side,front,top)+say*g*.25;gl_FragColor=vec4(o,c*f);}` });
+  const lmesh = new T.InstancedMesh(lg, lm, M); lmesh.frustumCulled = false; lmesh.renderOrder = 3; lmesh.visible = false; lmesh.instanceMatrix.setUsage(T.DynamicDrawUsage); S.add(lmesh);
+  const colour = n => { const e = document.createElement('i'); e.style.color = `var(${n})`; document.body.append(e); const m = getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(x => x / 255); e.remove(); return m; };
+  const dress = () => { const s = colour('--gold'), day = document.documentElement.dataset.look === 'day'; lm.uniforms.say.value.set(...s); lm.uniforms.body.value.set(...(day ? s.map(x => x * .55) : LOOK.cubes[2])); };
   /* look for free space: far from the words, the card, the menu and the buttons */
   const settle = () => {
-    if (!hero) return; const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; while (w.nextNode()) { range.selectNodeContents(w.currentNode); for (const c of range.getClientRects()) if (c.width > 2) o.push([c.left, c.top + scrollY, c.right, c.bottom + scrollY]); } return o; }, at = e => { const a = e.getBoundingClientRect(); return [a.left, a.top + scrollY, a.right, a.bottom + scrollY]; }, full = [], h1 = hero.querySelector('h1'), bt = hero.querySelector('.btns'), card = hero.querySelector('.g'), nav = document.getElementById('nav').getBoundingClientRect().height, foot = hero.querySelector('.proof');
-    for (const e of hero.querySelectorAll('h1,p,.btns a,.g,.proof li')) { if (e.closest('.g') && !e.classList.contains('g')) continue; if (e.matches('h1,p')) full.push(...text(e).map(c => e === h1 ? [c[0], c[1], c[2] + 34, c[3]] : c)); else full.push(at(e)); }
-    { const l = at(foot); full.push([l[0], l[1] - 6, l[2], l[3]]); }
-    full.push([-999, -999, W + 999, nav + 6]); const side = document.querySelector('.side'); if (side) { const a = side.getBoundingClientRect(); full.push([a.left, a.top, a.right, a.bottom]); } if (W > 1199) full.push([-999, H / 2 - 170, 214, H / 2 + 230]);
-    const room = (x, y) => { let d = Math.min(x - 12, document.documentElement.clientWidth - 12 - x); for (const c of full) d = Math.min(d, Math.hypot(Math.max(c[0] - x, 0, x - c[2]), Math.max(c[1] - y, 0, y - c[3]))); return d; };
-    const A = at(h1), B = at(bt), C = at(card), low = Math.min(at(foot)[1] - 8, Math.max(H, C[3])), wide = C[0] > A[0] + 200; const hr = Math.max(...text(h1).map(c => c[2])), mid = wide ? (hr + C[0]) / 2 : (hr + W) / 2, like = W < 700 ? [[W - 128, B[3] - 24], [W - 46, B[3] - 24]] : wide ? [[mid - 40, (nav + Math.min(...text(h1).map(c => c[1]))) / 2], [mid, B[3] + 30]] : [[W - 190, A[1] + (A[3] - A[1]) * .4], [W - 80, A[1] + (A[3] - A[1]) * .7]], end = wide ? H - 8 : 1e9, cap = W < 700 ? 40 : W < 1200 ? 66 : 82;
-    big.forEach((b, i) => { let best = -1e9, X = 0, Y = 0, d0 = 0; for (let y = nav + 20; y < low; y += 9) for (let x = 20; x < W - 20; x += 9) { const d = Math.min(room(x, y), end - y); if (d < 24) continue; const v = Math.min(d, cap) - Math.hypot(x - like[i][0], y - like[i][1]) * .16; if (v > best) { best = v; X = x; Y = y; d0 = d; } }
-      b.s = Math.min(d0, cap) * 2 / 1.42; b.x = X; b.y = Y; b.on = d0 >= 27; b.a.hidden = !b.on; if (b.on) { const q = b.s * 1.1; b.a.style.cssText = `left:${X - q / 2}px;top:${Y - q / 2}px;width:${q}px;height:${q}px`; full.push([X - b.s * .72, Y - b.s * .72, X + b.s * .72, Y + b.s * .72]); } });
+    if (!hero) return; const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; while (w.nextNode()) { range.selectNodeContents(w.currentNode); for (const c of range.getClientRects()) if (c.width > 2) o.push([c.left, c.top + scrollY, c.right, c.bottom + scrollY]); } return o; }, at = e => { const a = e.getBoundingClientRect(); return [a.left, a.top + scrollY, a.right, a.bottom + scrollY]; };
+    const full = [], h1 = hero.querySelector('h1'), bt = hero.querySelector('.btns'), card = hero.querySelector('.g'), nav = document.getElementById('nav').getBoundingClientRect().height, foot = at(hero.querySelector('.proof')), T1 = text(h1);
+    for (const e of hero.querySelectorAll('p,.btns a')) if (!e.closest('.g')) { if (e.matches('p')) full.push(...text(e)); else full.push(at(e)); } full.push(...T1.map(c => [c[0], c[1] + (c[3] - c[1]) * .12, c[2] + 14, c[3] - (c[3] - c[1]) * .1]), at(card), [foot[0], foot[1] - 4, foot[2], foot[3]], [-999, -999, W + 999, nav + 4]);
+    const side = document.querySelector('.side'); if (side) { const a = side.getBoundingClientRect(); full.push([a.left, a.top, a.right, a.bottom]); } if (W > 1199) full.push([-999, H / 2 - 170, 214, H / 2 + 230]);
+    const A = [Math.min(...T1.map(c => c[0])), Math.min(...T1.map(c => c[1])), Math.max(...T1.map(c => c[2])), Math.max(...T1.map(c => c[3]))], B = at(bt), C = at(card), wide = C[0] > A[0] + 200, last = T1[T1.length - 1], cw = document.documentElement.clientWidth;
+    const like = wide ? [[A[2] - 30, (nav + A[1]) / 2 + 4], [(A[0] + C[0]) / 2 + 60, (B[3] + foot[1]) / 2]] : W < 700 ? [[cw - 90, B[3] - 24], [cw - 90, last[1] + (last[3] - last[1]) * .55]] : [[cw - 150, A[1] + 40], [cw - 150, A[1] + 130]], em = W < 700 ? [30, 19] : W < 1200 ? [44, 30] : [46, 32], low = Math.min(foot[1], wide ? H : 1e9);
+    big.forEach((b, i) => { b.on = false; for (const E of [em[i], em[i] * .85, em[i] * .72]) { const w = b.w * E / 2 + 6, h = E * .5; let best = -1e9, X = 0, Y = 0; for (let y = nav + h + 4; y < low - h - 4; y += 6) for (let x = w + 10; x < cw - w - 10; x += 8) { let d = 60; for (const c of full) { const gx = Math.max(c[0] - x - w, x - w - c[2]), gy = Math.max(c[1] - y - h, y - h - c[3]), g = Math.max(gx, gy); if (g < d) d = g; if (d < 6) break; } if (d < 6) continue; const v = Math.min(d, 26) - Math.hypot(x - like[i][0], y - like[i][1]) * .12; if (v > best) { best = v; X = x; Y = y; } }
+      if (best > -60) { b.on = true; b.em = E; b.x = X; b.y = Y; full.push([X - w - 8, Y - h - 8, X + w + 8, Y + h + 8]); break; } } });
   };
-  const words2 = (t, dt) => big.forEach(b => {
-    const y = b.y - scrollY, live = b.on && y > -b.s && y < H + b.s; b.m.visible = live; if (!live) return;
-    if (on) { const dx = b.x - (mx + 1) * W / 2, dy = y - (1 - my) * H / 2, d = Math.hypot(dx, dy) + .01, R2 = b.s * 1.7; if (d < R2) { const p = 1 - d / R2; b.w.x += dx / d * p * 260 * dt; b.w.y += dy / d * p * 260 * dt; } }
-    b.w.addScaledVector(b.o, -46 * dt).multiplyScalar(Math.exp(-6 * dt)); b.o.addScaledVector(b.w, dt); b.g += ((b.hot ? 1 : 0) - b.g) * Math.min(1, dt * 8);
-    /* it shows one side for five seconds and then turns to the next side */
-    const k = (t + b.ph) / 6, i = Math.floor(k), p = Math.min(1, Math.max(0, (k - i - .8) / .2)), e = p * p * (3 - 2 * p), s = b.s / H * 2 * HB * (1 + b.g * .09), sw = calm.matches ? 0 : 1;
-    b.m.position.set(((b.x + b.o.x) / W * 2 - 1) * HB * W / H + cam.position.x * .02, (1 - (y + b.o.y + Math.sin(t * .8 + b.ph) * 4 * sw) / H * 2) * HB, ZB); b.m.rotation.set(.2 + Math.sin(t * .5 + b.ph) * .07 * sw, (sw ? (i + e) * Math.PI / 2 : 0) - .3 + Math.sin(t * .42 + b.ph) * .16 * sw, 0); b.m.scale.setScalar(s); b.m.material.uniforms.g.value = b.g;
-    boxes.push(b.x - b.s * .7, y - b.s * .7, b.x + b.s * .7, y + b.s * .7);
-  });
+  const words2 = (t, dt) => {
+    const seen = Math.min(1, Math.max(0, 1.5 - scrollY / H * 2)), hw = HW * W / H, U = 2 * HW / H, still = calm.matches ? 0 : 1; let n = 0; lmesh.visible = seen > 0 && big.some(b => b.on); if (!lmesh.visible) return; lm.uniforms.time.value = t;
+    for (const b of big) {
+      const y = b.y - scrollY * .9, X = (b.x / W * 2 - 1) * hw + Math.sin(t * .22 + b.ph) * .09 * still, Y = (1 - y / H * 2) * HW + Math.cos(t * .27 + b.ph * 1.7) * .08 * still, yaw = Math.sin(t * .45 + b.ph) * .42 * still, tip = Math.sin(t * .36 + b.ph * 2) * .16 * still, E = b.em * U; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const l of b.all) {
+        const lx = l.x * E, bx = X + lx * Math.cos(yaw), bz = -lx * Math.sin(yaw), up = Math.sin(t * .9 + l.k * .55 + b.ph) * E * .045 * still; let lit = 0;
+        if (on) { const dx = bx + l.o.x - mx * hw, dy = Y + l.o.y - my * HW, d = Math.hypot(dx, dy) + .001, rad = HW * .5; if (d < rad) { const p = 1 - d / rad, f = p * p * 95 * dt; l.w.x += dx / d * f; l.w.y += dy / d * f; l.w.z += p * 7 * dt; l.v.x += (l.k % 3 - 1) * p * 26 * dt; l.v.y += (l.k % 2 ? 1 : -1) * p * 30 * dt; l.v.z += ((l.k * 7) % 5 - 2) * p * 9 * dt; lit = Math.min(1, p * 1.35); } }
+        if (wave) { const dx = bx + l.o.x - wave.x * hw, dy = Y + l.o.y - wave.y * HW, d = Math.hypot(dx, dy) / HW + .001, ring = Math.exp(-Math.pow((d - wave.t * 1.5) * 5, 2)) * Math.max(0, 1 - wave.t); l.w.x += dx / d / HW * ring * 34 * dt; l.w.y += dy / d / HW * ring * 34 * dt; l.v.y += ring * 26 * dt; lit = Math.max(lit, ring); }
+        l.w.addScaledVector(l.o, -9 * dt).multiplyScalar(Math.exp(-3.1 * dt)); l.o.addScaledVector(l.w, dt); l.v.addScaledVector(l.q, -13 * dt).multiplyScalar(Math.exp(-2.6 * dt)); l.q.addScaledVector(l.v, dt); l.g += (lit - l.g) * Math.min(1, dt * (lit > l.g ? 9 : 2.2));
+        D.position.set(bx + l.o.x, Y + up + l.o.y, ZW + bz + l.o.z); D.rotation.set(tip + l.q.x, yaw + l.q.y, l.q.z); D.scale.setScalar(E * CELL / EM * (1 + l.g * .12)); D.updateMatrix(); lmesh.setMatrixAt(n, D.matrix); litA[n] = l.g; seeA[n] = b.on ? seen * .96 : 0; n++;
+        const px = ((bx + l.o.x) / hw + 1) * W / 2, py = (1 - (Y + l.o.y) / HW) * H / 2; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      }
+      if (b.on && x1 - x0 < b.w * b.em * 1.5) boxes.push(x0 - b.em * .7, y0 - b.em * .6, x1 + b.em * .7, y1 + b.em * .6);
+    }
+    lmesh.instanceMatrix.needsUpdate = aL.needsUpdate = aS.needsUpdate = true;
+  };
 
   /* where the words are on the screen: cubes turn dim behind them, so reading stays easy */
   const words = [...document.querySelectorAll('#nav .logo,#nav li a,main h1,main h2,main p,main .list b,main .list span,main .list a,main .proof li,main .weeks li')].filter(e => !e.closest('.g,.story')), range = document.createRange(), panels = [...document.querySelectorAll('main .g')].filter(e => !e.closest('.story') && !e.parentElement.closest('.g'));
@@ -125,7 +133,7 @@
   addEventListener('look', () => { kind.forEach((c4, i) => tint.set(LOOK.cubes[c4], i * 3)); aT.needsUpdate = true; mat.uniforms.ice.value.set(...LOOK.ice); mat.uniforms.gold.value.set(...LOOK.gold); dress(); draw(performance.now() / 1000, .001); });
 
   /* one still picture for people who turned motion off; slower laptops get a lighter version */
-  size(); dress(); settle(); setTimeout(settle, 900); if (document.fonts) document.fonts.load('60px Marcellus').then(() => { big.forEach(b => { paint(b.cv, b.lines); b.map.needsUpdate = true; }); settle(); if (calm.matches) draw(3, .016); }); draw(3, .016); let last = 0, slow = 0, frames = 0;
+  size(); paint(); dress(); settle(); setTimeout(settle, 900); if (document.fonts) document.fonts.load('60px Marcellus').then(() => { paint(); settle(); if (calm.matches) draw(3, .016); }); draw(3, .016); let last = 0, slow = 0, frames = 0;
   const loop = n => { const ms = n - last; last = n; if (window.FlowOn !== false && !document.hidden && !calm.matches) { if (ms > 0 && ms < 250) { frames++; slow += ms > 30 ? 1 : 0; if (frames === 120) { if (slow > 70 && q > .55) { q *= .75; size(); } frames = slow = 0; } } draw(n / 1000, Math.min(.05, Math.max(.001, ms / 1000))); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   window.Cubes = { q: () => q, glow, list: Q, big };
