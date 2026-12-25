@@ -70,6 +70,7 @@
       D.position.set(X + b.o.x, Y + b.o.y, b.z + b.o.z); D.rotation.copy(b.a); D.scale.setScalar(b.s * (1 + b.g * .16)); D.updateMatrix(); mesh.setMatrixAt(i, D.matrix);
       const zz = K * (CZ - b.z - b.o.z), px = ((X + b.o.x - cam.position.x * .9) / (zz * W / H) + 1) * W / 2, py = (1 - (Y + b.o.y - cam.position.y * .9) / zz) * H / 2, pr = b.s * .75 / zz * H / 2; let clear = 1;
       for (let j = 0; j < boxes.length; j += 4) if (px + pr > boxes[j] && px - pr < boxes[j + 2] && py + pr > boxes[j + 1] && py - pr < boxes[j + 3]) { clear = .2; break; }
+      if (W > 1199 && px - pr < 224 && Math.abs(py - H / 2 - 30) < 196 + pr) clear = .04;   /* the side menu stays clean */
       b.c += (clear - b.c) * Math.min(1, dt * 5);
       const far = .34 + .66 * (b.z + 8) / 9.4, edge = Math.min(1, (span / 2 - Math.abs(y)) / 1.1); glow[i] = b.g * (.35 + .65 * b.c); fade[i] = Math.max(0, edge) * far * b.c;
     }

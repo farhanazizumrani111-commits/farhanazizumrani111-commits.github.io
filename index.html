@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#0A111C">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A111C'/%3E%3Cpath d='M18 50V14h28M18 31h21' stroke='%23D9BE8C' stroke-width='6' fill='none'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/marcellus-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script src="assets/look.js"></script>
-<link rel="stylesheet" href="assets/style.css">
-<link rel="preload" as="script" href="assets/three.min.js"><link rel="preload" as="script" href="assets/boat.js"><link rel="preload" as="script" href="assets/flow.js"><link rel="preload" as="script" href="assets/cubes.js"><link rel="preload" as="script" href="assets/me-photo.js"><link rel="preload" as="script" href="assets/me.js"><link rel="preload" as="script" href="assets/outcomes.js"><link rel="preload" as="script" href="assets/app.js"><link rel="preload" as="script" href="assets/message.js"><link rel="preload" as="script" href="assets/where.js"><link rel="preload" as="script" href="assets/globe.js"><link rel="preload" as="script" href="assets/mouse.js">
+<script src="assets/look.js?v=3"></script>
+<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="preload" as="script" href="assets/three.min.js?v=3"><link rel="preload" as="script" href="assets/boat.js?v=3"><link rel="preload" as="script" href="assets/flow.js?v=3"><link rel="preload" as="script" href="assets/cubes.js?v=3"><link rel="preload" as="script" href="assets/me-photo.js?v=3"><link rel="preload" as="script" href="assets/me.js?v=3"><link rel="preload" as="script" href="assets/outcomes.js?v=3"><link rel="preload" as="script" href="assets/app.js?v=3"><link rel="preload" as="script" href="assets/message.js?v=3"><link rel="preload" as="script" href="assets/where.js?v=3"><link rel="preload" as="script" href="assets/globe.js?v=3"><link rel="preload" as="script" href="assets/mouse.js?v=3">
 </head>
 <body>
 <a class="skip" href="#about">Skip to the content</a>
@@ -258,6 +258,6 @@
 </main>
 <footer class="wrap"><p>Farhan Aziz Umrani, 2027</p></footer>
 <script>/* show the text first, then start the 3D parts one by one */
-requestAnimationFrame(() => setTimeout(() => ['three.min', 'boat', 'flow', 'cubes', 'me-photo', 'me', 'outcomes', 'app', 'message', 'where', 'globe', 'mouse'].forEach(n => { const s = document.createElement('script'); s.src = 'assets/' + n + '.js'; s.async = false; document.body.append(s); })));</script>
+requestAnimationFrame(() => setTimeout(() => ['three.min', 'boat', 'flow', 'cubes', 'me-photo', 'me', 'outcomes', 'app', 'message', 'where', 'globe', 'mouse'].forEach(n => { const s = document.createElement('script'); s.src = 'assets/' + n + '.js?v=3'; s.async = false; document.body.append(s); })));</script>
 </body>
 </html>

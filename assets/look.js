@@ -10,16 +10,25 @@
   window.LOOK = { ...L[k] }; root.dataset.look = k;
 
   const mark = () => document.querySelectorAll('[data-to-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.toLook === k));
-  const set = (n, e) => {
-    if (n === k || !L[n]) return; k = n; keep.set(n);
-    const go = () => { root.dataset.look = n; Object.assign(window.LOOK, L[n]); dispatchEvent(new Event('look')); mark(); };
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return go();
-    const r = e.currentTarget.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    document.startViewTransition(go).ready.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 850, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  const paint = () => { root.dataset.look = k; Object.assign(window.LOOK, L[k]); dispatchEvent(new Event('look')); mark(); };
+  let moving = null;
+  const set = (n, b) => {
+    if (n === k || !L[n]) return; k = n; keep.set(n); mark();
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return paint();
+    if (moving) { const m = moving; moving = null; m.skipTransition(); return paint(); }   /* a second click while the circle still grows: change at once */
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), t = moving = document.startViewTransition(paint);
+    t.ready.then(() => root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    t.finished.catch(() => {}).then(() => { if (moving === t) moving = null; });
   };
+  /* while the circle grows, the browser gives every click to the page itself and not to the button under it: pass it on */
+  addEventListener('click', e => {
+    if (!moving || e.target !== root) return; const x = e.clientX, y = e.clientY, b = [...document.querySelectorAll('[data-to-look]')].find(q => { const r = q.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    if (b) return set(b.dataset.toLook, b);
+    moving.skipTransition(); moving = null; requestAnimationFrame(() => requestAnimationFrame(() => { const t = document.elementFromPoint(x, y), a = t && t.closest('a,button,label'); if (a) a.click(); }));
+  });
   addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('div'); d.className = 'side'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Choose the colours of the page');
     d.innerHTML = '<button type="button" data-to-look="day" title="Daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span>Day</span></button><button type="button" data-to-look="blue" title="Blue glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9zM4.200 7.500L12 12l7.800-4.500M12 12v9"/></svg><span>Blue</span></button>';
-    document.body.append(d); d.querySelectorAll('button').forEach(b => { b.onclick = e => set(b.dataset.toLook, e); }); mark();
+    document.body.append(d); d.querySelectorAll('button').forEach(b => { b.onclick = () => set(b.dataset.toLook, b); }); mark();
   });
 })();
