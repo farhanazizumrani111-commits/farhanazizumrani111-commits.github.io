@@ -70,3 +70,23 @@
     e.preventDefault(); t.scrollIntoView({ block: 'start' }); if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true });
   });
 })();
+
+/* two photos on top of each other: the button brings the one at the back to the front */
+(() => {
+  document.querySelectorAll('.deck').forEach(d => {
+    const box = d.querySelector('.cards'), all = [...d.querySelectorAll('.card')], cap = d.querySelector('.under p'), btn = d.querySelector('.swap'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let top = 0, busy = false, x0 = null, moved = false;
+    const BACK = 'translate(26px,-14px) rotate(4.5deg) scale(.965)', set = () => { all.forEach((c, i) => { const f = i === top; c.classList.toggle('front', f); c.classList.toggle('back', !f); c.tabIndex = f ? 0 : -1; c.setAttribute('aria-hidden', !f); }); cap.textContent = all[top].dataset.cap; d.classList.toggle('odd', top === 1); };
+    const swap = (dir = -1) => {
+      if (busy) return; const was = all[top], next = all[1 - top]; top = 1 - top; if (calm || !was.animate) return set(); busy = true;
+      const T = { duration: 760, easing: 'cubic-bezier(.45,.05,.25,1)' }, w = dir * 64; was.style.zIndex = 3; next.style.zIndex = 2;
+      was.animate([{ transform: 'none' }, { transform: `translate(${w}%,3%) rotate(${dir * 10}deg) scale(.97)`, offset: .46 }, { transform: BACK }], T); setTimeout(() => { was.style.zIndex = next.style.zIndex = ''; busy = false; }, 780);
+      next.animate([{ transform: BACK }, { transform: 'translate(12px,-6px) rotate(2deg) scale(.98)', offset: .4 }, { transform: 'none' }], T); setTimeout(() => { was.style.zIndex = 1; }, 760 * .46); set();
+    };
+    btn.onclick = () => swap(); all.forEach((c, i) => c.addEventListener('click', e => { if (moved) { e.preventDefault(); moved = false; } else if (i !== top) { e.preventDefault(); swap(); } }));
+    box.addEventListener('dragstart', e => e.preventDefault()); box.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; }); addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 45) { moved = true; setTimeout(() => { moved = false; }, 80); swap(Math.sign(dx)); } }); addEventListener('pointercancel', () => { x0 = null; });
+    set();
+  });
+})();
+
+/* a reader can jump to any part with the side menu, so all pictures load quietly after the start */
+{ const all = () => setTimeout(() => document.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }), 1200); if (document.readyState === 'complete') all(); else addEventListener('load', all); }
