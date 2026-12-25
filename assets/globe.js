@@ -77,5 +77,5 @@
   const open = u => { if (!window.createImageBitmap) return plain(u); const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return createImageBitmap(new Blob([a], { type: 'image/webp' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => plain(u)); };
   let asked = false; const load = () => { if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'assets/earth.js'; s.onload = () => { const I = [window.EARTH, window.CLOUDS].map(open); delete window.EARTH; delete window.CLOUDS; Promise.all(I).then(P => (window.requestIdleCallback || setTimeout)(() => start(...P), { timeout: 900 })).catch(() => {}); }; document.body.append(s); };
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); load(); } }, { rootMargin: '1500px 0px' }).observe(host);
-  addEventListener('load', () => setTimeout(load, 1200));   /* or while the reader is still on the first screen */
+  const soon = () => setTimeout(load, 1200); if (document.readyState === 'complete') soon(); else addEventListener('load', soon);   /* or while the reader is still on the first screen */
 })();
