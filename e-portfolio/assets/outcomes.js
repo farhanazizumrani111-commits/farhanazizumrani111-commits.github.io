@@ -75,9 +75,11 @@
   ];
 
   /* ---------- cards and panel ---------- */
+  /* the numbers of the module document (December 2025): it has 11 programme learning outcomes, sustainability is part of number 6 */
+  const PLO = [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11];
   const root = $('#po'), word = touch ? 'Tap' : 'Click';
   root.innerHTML = `<div class="ask"><span class="tapper">${HAND}</span><p><b>${word} any card.</b> It opens below and shows what the outcome means, what I did and what I learned.</p><button class="b tour" type="button">Play all 12</button></div>
-    <div class="tiles" role="tablist" aria-label="The 12 programme outcomes">${PO.map(([n, v], i) => `<button type="button" role="tab" class="tile" id="pot${i}" aria-controls="popanel" aria-selected="false" tabindex="-1">${pic(i)}<span class="no">PO${i + 1}</span><strong>${n}</strong><span class="sco${v < 1 ? ' lowr' : ''}">${v.toFixed(2)}</span><i class="open" aria-hidden="true"></i></button>`).join('')}</div>
+    <div class="tiles" role="tablist" aria-label="The 12 programme outcomes">${PO.map(([n, v], i) => `<button type="button" role="tab" class="tile" id="pot${i}" aria-controls="popanel" aria-selected="false" tabindex="-1">${pic(i)}<span class="no">PO${i + 1}<small>PLO${PLO[i]}</small></span><strong>${n}</strong><span class="sco${v < 1 ? ' lowr' : ''}">${v.toFixed(2)}</span><i class="open" aria-hidden="true"></i></button>`).join('')}</div>
     <div class="g panel" id="popanel" role="tabpanel" tabindex="-1"></div>`;
   const tiles = $$('.tile', root), panel = $('#popanel'), wrap = $('.tiles', root), tour = $('.tour', root); let cur = -1, touched = false, timer = 0, raf = 0;
 
@@ -87,7 +89,7 @@
     tiles.forEach((t, k) => { t.classList.toggle('sel', k === i); t.classList.toggle('play', k === i); t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; });
     panel.setAttribute('aria-labelledby', 'pot' + i);
     panel.innerHTML = `<div class="show play">${pic(i)}<div class="ring${v < 1 ? ' lowr' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle class="val" cx="50" cy="50" r="43" pathLength="100" style="--to:${100 - v * 100}"/></svg><b>${v.toFixed(2)}</b><span>my score</span></div></div>
-      <div class="tell"><p class="tag">PO${i + 1}</p><h3>${n}</h3><p class="big">${MEAN[i]}</p><div class="in"><div><h4>What I did</h4><p>${a}</p></div><div><h4>What it taught me</h4><p>${b}</p></div><div><h4>What I will do next</h4><p>${c}</p></div></div>
+      <div class="tell"><p class="tag">PO${i + 1} <small>(PLO${PLO[i]})</small></p><h3>${n}</h3><p class="big">${MEAN[i]}</p><div class="in"><div><h4>What I did</h4><p>${a}</p></div><div><h4>What it taught me</h4><p>${b}</p></div><div><h4>What I will do next</h4><p>${c}</p></div></div>
       <div class="step2"><button type="button" class="b" data-go="${pv}">Back</button><button type="button" class="b" data-go="${nx}">Next: ${PO[nx][0]}</button></div></div>`;
     place(); if (focus) tiles[i].focus({ preventScroll: true });
     if (!calm) { const el = $('.ring b', panel), t0 = performance.now(); cancelAnimationFrame(raf); const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 1300)); el.textContent = (v * (1 - Math.pow(1 - k, 3))).toFixed(2); if (k < 1) raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
