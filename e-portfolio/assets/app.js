@@ -54,7 +54,12 @@
 (() => {
   if (!/^https?:$/.test(location.protocol)) return;
   const tidy = () => { if (location.search || location.hash || /index\.html$/.test(location.pathname)) history.replaceState(history.state, '', location.pathname.replace(/index\.html$/, '')); };
-  const first = () => { const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView({ behavior: 'instant', block: 'start' }); setTimeout(tidy, 300); };
+  /* a link to one part: the page above can still change while it loads, so hold the place until the reader moves */
+  const stay = t => {
+    const put = () => t.scrollIntoView({ behavior: 'instant', block: 'start' }), watch = new ResizeObserver(put), end = () => { watch.disconnect(); ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(n => removeEventListener(n, end)); };
+    put(); watch.observe(document.querySelector('main')); ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, end, { passive: true })); setTimeout(end, 6000);
+  };
+  const first = () => { const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (t) stay(t); setTimeout(tidy, 300); };
   if (document.readyState === 'complete') first(); else addEventListener('load', first);
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
