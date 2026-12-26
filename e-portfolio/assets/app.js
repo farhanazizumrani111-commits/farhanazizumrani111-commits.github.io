@@ -8,8 +8,8 @@
 
   /* menu */
   const nav = $('#nav'), veil = $('.veil'), menu = $('#menu'), burger = $('.burger');
-  const open = v => { menu.classList.toggle('open', v); burger.setAttribute('aria-expanded', v); };
-  burger.onclick = () => open(!menu.classList.contains('open')); menu.onclick = e => e.target.closest('a') && open(false); addEventListener('keydown', e => e.key === 'Escape' && (open(false), free(false)));
+  const open = v => { menu.classList.toggle('show', v); burger.setAttribute('aria-expanded', v); };
+  burger.onclick = () => open(!menu.classList.contains('show')); addEventListener('pointerdown', e => { if (menu.classList.contains('show') && !nav.contains(e.target)) open(false); }, { passive: true }); menu.onclick = e => e.target.closest('a') && open(false); addEventListener('keydown', e => e.key === 'Escape' && (open(false), free(false)));
   const scroll = () => { nav.classList.toggle('on', scrollY > 30); veil.style.setProperty('--v', Math.min(.5, scrollY / innerHeight * .5)); }; addEventListener('scroll', scroll, { passive: true }); scroll();
 
   /* reveal, count up, active link */

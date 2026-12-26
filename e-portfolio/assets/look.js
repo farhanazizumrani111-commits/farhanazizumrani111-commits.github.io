@@ -1,13 +1,13 @@
 /* Two styles, Daylight and Blue glass. The visitor can switch at any time and stays at the same place on the page.
-   The choice is remembered on the visitor's own device. */
+   Every new visit starts with Blue and the robot. A choice counts only until the tab is closed. */
 (() => {
   const L = {
     day: { ink: [.91, .94, .92], steel: [.66, .79, .72], ice: [.22, .24, .22], gold: [.34, .20, .10], cubes: [[.62, .80, .70], [.80, .88, .83], [.42, .66, .53], [.95, .62, .42]] },
     blue: { ink: [.030, .055, .095], steel: [.12, .28, .40], ice: [.72, .89, .96], gold: [.90, .76, .52], cubes: [[.16, .34, .48], [.10, .22, .34], [.34, .56, .68], [.72, .58, .34]] }
   };
-  const root = document.documentElement, q = new URLSearchParams(location.search), keep = { get() { try { return localStorage.getItem('look2'); } catch (e) { return null; } }, set(v) { try { localStorage.setItem('look2', v); } catch (e) { /* private window */ } } };
+  const root = document.documentElement, q = new URLSearchParams(location.search), keep = { get() { try { return sessionStorage.getItem('look2'); } catch (e) { return null; } }, set(v) { try { sessionStorage.setItem('look2', v); } catch (e) { /* private window */ } } };
   let k = L[q.get('look')] ? q.get('look') : L[keep.get()] ? keep.get() : 'blue';
-  window.LOOK = { ...L[k] }; root.dataset.look = k;
+  window.LOOK = { ...L[k] }; root.dataset.look = k; try { if (sessionStorage.getItem('robot2') === 'off') root.classList.add('norobot'); } catch (e) { /* private window */ }
 
   const mark = () => document.querySelectorAll('[data-to-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.toLook === k));
   const paint = () => { root.dataset.look = k; Object.assign(window.LOOK, L[k]); dispatchEvent(new Event('look')); mark(); };
@@ -28,8 +28,9 @@
   });
   addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('div'); d.className = 'side'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Choose the colours of the page');
-    d.innerHTML = '<button type="button" data-to-look="day" title="Daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span>Day</span></button><button type="button" data-to-look="blue" title="Blue glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9zM4.200 7.500L12 12l7.800-4.500M12 12v9"/></svg><span>Blue</span></button>';
-    document.body.append(d); d.querySelectorAll('button').forEach(b => { b.onclick = () => set(b.dataset.toLook, b); }); mark();
+    d.innerHTML = '<button type="button" data-to-look="day" title="Daylight"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2.600M12 18.900v2.600M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><span>Day</span></button><button type="button" data-to-look="blue" title="Blue glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9zM4.200 7.500L12 12l7.800-4.500M12 12v9"/></svg><span>Blue</span></button><button type="button" class="bot" data-robot title="Robot on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.500M2.800 12v3.500M21.200 12v3.500M9.500 16h5"/><circle cx="12" cy="3.600" r="1"/><circle cx="9.300" cy="12.500" r=".9"/><circle cx="14.700" cy="12.500" r=".9"/></svg><span>Robot</span></button>';
+    /* phone: the switches are inside the menu. Tablet: in the top bar. So they never cover the page */
+    const row = document.createElement('li'); row.className = 'sw'; const put = () => { const m = document.getElementById('menu'), phone = innerWidth < 600 || (innerHeight < 480 && innerWidth <= 900); if (m && phone) { if (!row.isConnected) m.append(row); if (d.parentNode !== row) row.append(d); } else { row.remove(); const bar = document.getElementById('nav'), home = innerWidth < 1200 && bar ? bar : document.body; if (d.parentNode !== home) { if (home === bar) bar.querySelector('.logo').after(d); else home.append(d); } } }; put(); addEventListener('resize', put); d.querySelectorAll('[data-to-look]').forEach(b => { b.onclick = () => set(b.dataset.toLook, b); }); d.querySelector('[data-robot]').onclick = e => dispatchEvent(new CustomEvent('robot', { detail: e.currentTarget.getAttribute('aria-pressed') !== 'true' })); mark();
     let was = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - was) < 8) return; d.classList.toggle('away', y > was && y > 160); was = y; }, { passive: true });
   });
 })();

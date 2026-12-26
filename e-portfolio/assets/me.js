@@ -25,10 +25,11 @@
         c=mix(vec3(g)*.74,c*1.40,s);c*=1.-.26*smoothstep(-a*.5,0.,d);gl_FragColor=vec4(c,al);}` });
     room.add(new T.Mesh(new T.PlaneGeometry(784 * PX, 920 * PX, 196, 230), m));
 
+    let set = false; const go = () => { set = true; if (calm) frame(0); }; if (R.compileAsync) Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 4000))]).then(go, go); else set = true;
     let on = true, last = 0, t = 0, px = 0, py = 0, x = 0, y = 0, sx = 0, sy = .05, nx = 0, ny = 0, near = false;
     const size = () => { const w = canvas.clientWidth || 460, h = canvas.clientHeight || 484, r = Math.min(devicePixelRatio || 1, 2), aw = Math.min(410, canvas.parentNode.clientWidth || w); R.setPixelRatio(r); R.setSize(w, h, false); cam.aspect = w / h; cam.position.z = .5 / Math.tan(cam.fov * Math.PI / 360); cam.updateProjectionMatrix(); U.win.value.set(w * r / 2, 1, aw * r / 2 - 1, h * r - 2); room.scale.setScalar(Math.max(1, aw / h / .847) * 1.62); room.position.y = -.012; };
     function frame(dt) {
-      t += dt; if (ready < 2) return; const idle = touch || (!px && !py), gx = idle ? Math.sin(t * .5) * .75 : px, gy = idle ? Math.sin(t * .37) * .4 : py; x += (gx - x) * Math.min(1, dt * 3.6); y += (gy - y) * Math.min(1, dt * 3.6);
+      t += dt; if (ready < 2 || !set) return; const idle = touch || (!px && !py), gx = idle ? Math.sin(t * .5) * .75 : px, gy = idle ? Math.sin(t * .37) * .4 : py; x += (gx - x) * Math.min(1, dt * 3.6); y += (gy - y) * Math.min(1, dt * 3.6);
       room.rotation.set(-y * .085, x * .15, 0); U.bre.value = Math.sin(t * 1.6); sx += ((near ? nx : Math.sin(t * .5) * .13) - sx) * Math.min(1, dt * 5); sy += ((near ? ny : .05 + Math.sin(t * .37) * .07) - sy) * Math.min(1, dt * 5); U.spot.value.set(sx, sy); U.blr.value += ((hide ? 1 : 0) - U.blr.value) * (dt ? Math.min(1, dt * 5) : 1); 
       R.render(S, cam);
     }

@@ -44,7 +44,7 @@
   });
 
   let W = 1, H = 1, q = 1, mx = 9, my = 9, cx = 0, cy = 0, on = false, sy = scrollY, vs = 0, wave = null;
-  const size = () => { W = innerWidth; H = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * q); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); };
+  const size = () => { W = document.documentElement.clientWidth; H = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * q); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); };
   const D = new T.Object3D();
 
   /* the words "Hire me" and "Graduate 2027" float among the cubes, only in the first part of the page.
@@ -71,7 +71,7 @@
     if (!hero) return; const text = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), o = []; while (w.nextNode()) { range.selectNodeContents(w.currentNode); for (const c of range.getClientRects()) if (c.width > 2) o.push([c.left, c.top + scrollY, c.right, c.bottom + scrollY]); } return o; }, at = e => { const a = e.getBoundingClientRect(); return [a.left, a.top + scrollY, a.right, a.bottom + scrollY]; };
     const full = [], h1 = hero.querySelector('h1'), bt = hero.querySelector('.btns'), card = hero.querySelector('.g'), nav = document.getElementById('nav').getBoundingClientRect().height, foot = at(hero.querySelector('.proof')), T1 = text(h1);
     for (const e of hero.querySelectorAll('p,.btns a')) if (!e.closest('.g')) { if (e.matches('p')) full.push(...text(e)); else full.push(at(e)); } full.push(...T1.map(c => [c[0], c[1] + (c[3] - c[1]) * .12, c[2] + 14, c[3] - (c[3] - c[1]) * .1]), at(card), [foot[0], foot[1] - 4, foot[2], foot[3]], [-999, -999, W + 999, nav + 4]);
-    const side = document.querySelector('.side'); if (side) { const a = side.getBoundingClientRect(); full.push([a.left, a.top, a.right, a.bottom]); } if (W > 1199) full.push([-999, H / 2 - 170, 214, H / 2 + 230]);
+    const rb = window.RobotBox && RobotBox(); if (rb) full.push([rb[0], rb[1], rb[2], rb[3]]); const side = document.querySelector('.side'); if (side) { const a = side.getBoundingClientRect(); full.push([a.left, a.top, a.right, a.bottom]); } if (W > 1199) full.push([-999, H / 2 - 170, 214, H / 2 + 230]);
     const A = [Math.min(...T1.map(c => c[0])), Math.min(...T1.map(c => c[1])), Math.max(...T1.map(c => c[2])), Math.max(...T1.map(c => c[3]))], B = at(bt), C = at(card), wide = C[0] > A[0] + 200, last = T1[T1.length - 1], cw = document.documentElement.clientWidth;
     const like = wide ? [[A[2] - 30, (nav + A[1]) / 2 + 4], [(A[0] + C[0]) / 2 + 60, (B[3] + foot[1]) / 2]] : W < 700 ? [[cw - 90, B[3] - 24], [cw - 90, last[1] + (last[3] - last[1]) * .55]] : [[cw - 150, A[1] + 40], [cw - 150, A[1] + 130]], em = W < 700 ? [30, 19] : W < 1200 ? [44, 30] : [46, 32], low = Math.min(foot[1], wide ? H : 1e9);
     big.forEach((b, i) => { b.on = false; for (const E of [em[i], em[i] * .85, em[i] * .72]) { const w = b.w * E / 2 + 6, h = E * .5; let best = -1e9, X = 0, Y = 0; for (let y = nav + h + 4; y < low - h - 4; y += 6) for (let x = w + 10; x < cw - w - 10; x += 8) { let d = 60; for (const c of full) { const gx = Math.max(c[0] - x - w, x - w - c[2]), gy = Math.max(c[1] - y - h, y - h - c[3]), g = Math.max(gx, gy); if (g < d) d = g; if (d < 6) break; } if (d < 6) continue; const v = Math.min(d, 26) - Math.hypot(x - like[i][0], y - like[i][1]) * .12; if (v > best) { best = v; X = x; Y = y; } }
@@ -97,8 +97,10 @@
   /* where the words are on the screen: cubes turn dim behind them, so reading stays easy */
   const words = [...document.querySelectorAll('#nav .logo,#nav li a,main h1,main h2,main p,main .list b,main .list span,main .list a,main .proof li,main .weeks li')].filter(e => !e.closest('.g,.story')), range = document.createRange(), panels = [...document.querySelectorAll('main .g')].filter(e => !e.closest('.story') && !e.parentElement.closest('.g'));
   let boxes = [], look = 0;
-  const findWords = () => { boxes = []; for (const e of panels) { const a = e.getBoundingClientRect(); if (a.bottom > -20 && a.top < H + 20 && a.width) boxes.push(a.left + 6, a.top + 6, a.right - 6, a.bottom - 6); } for (const e of words) { const a = e.getBoundingClientRect(); if (a.bottom < -20 || a.top > H + 20) continue; range.selectNodeContents(e); const k = range.getBoundingClientRect(); if (k.width) boxes.push(k.left - 14, k.top - 8, k.right + 14, k.bottom + 8); } };
+  const findWords = () => { boxes = []; const rb = window.RobotBox && RobotBox(); if (rb) boxes.push(...rb); for (const e of panels) { const a = e.getBoundingClientRect(); if (a.bottom > -20 && a.top < H + 20 && a.width) boxes.push(a.left + 6, a.top + 6, a.right - 6, a.bottom - 6); } for (const e of words) { const a = e.getBoundingClientRect(); if (a.bottom < -20 || a.top > H + 20) continue; range.selectNodeContents(e); const k = range.getBoundingClientRect(); if (k.width) boxes.push(k.left - 14, k.top - 8, k.right + 14, k.bottom + 8); } };
+  let ready = false;
   const draw = (t, dt) => {
+    if (!ready) return;
     const s = scrollY; vs += ((s - sy) / Math.max(dt, .008) - vs) * Math.min(1, dt * 7); sy = s;
     cx += (Math.max(-.85, Math.min(.85, mx > 5 ? 0 : mx)) - cx) * Math.min(1, dt * 1.5); cy += (Math.max(-.85, Math.min(.85, my > 5 ? 0 : my)) - cy) * Math.min(1, dt * 1.5);
     cam.position.x = cx * .45; cam.position.y = cy * .28; cam.lookAt(cx * .12, cy * .08, -2);
@@ -123,7 +125,8 @@
       const far = .34 + .66 * (b.z + 8) / 9.4, edge = Math.min(1, (span / 2 - Math.abs(y)) / 1.1); glow[i] = b.g * (.35 + .65 * b.c); fade[i] = Math.max(0, edge) * far * b.c;
     }
     if (wave && (wave.t += dt * .9) > 1) wave = null; boxes.length = n0;
-    mesh.instanceMatrix.needsUpdate = aG.needsUpdate = aF.needsUpdate = true; R.render(S, cam);
+    mesh.instanceMatrix.needsUpdate = aG.needsUpdate = aF.needsUpdate = true;
+    R.autoClear = false; R.clear(); if (window.Robot && Robot.draw(t, dt)) R.clearDepth(); R.render(S, cam);
   };
 
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; on = true; }, { passive: true });
@@ -133,8 +136,8 @@
   addEventListener('look', () => { kind.forEach((c4, i) => tint.set(LOOK.cubes[c4], i * 3)); aT.needsUpdate = true; mat.uniforms.ice.value.set(...LOOK.ice); mat.uniforms.gold.value.set(...LOOK.gold); dress(); draw(performance.now() / 1000, .001); });
 
   /* one still picture for people who turned motion off; slower laptops get a lighter version */
-  size(); paint(); dress(); settle(); setTimeout(settle, 900); if (document.fonts) document.fonts.load('60px Marcellus').then(() => { paint(); settle(); if (calm.matches) draw(3, .016); }); draw(3, .016); let last = 0, slow = 0, frames = 0;
-  const loop = n => { const ms = n - last; last = n; if (window.FlowOn !== false && !document.hidden && !calm.matches) { if (ms > 0 && ms < 250) { frames++; slow += ms > 30 ? 1 : 0; if (frames === 120) { if (slow > 70 && q > .55) { q *= .75; size(); } frames = slow = 0; } } draw(n / 1000, Math.min(.05, Math.max(.001, ms / 1000))); } requestAnimationFrame(loop); };
+  size(); paint(); dress(); settle(); setTimeout(settle, 900); if (document.fonts) document.fonts.load('60px Marcellus').then(() => { paint(); settle(); if (calm.matches) draw(3, .016); }); const start = () => { ready = true; draw(3, .016); }; if (R.compileAsync) Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 4000))]).then(start, start); else start(); let last = 0, slow = 0, frames = 0;
+  const loop = n => { const ms = n - last; last = n; if (window.FlowOn !== false && !document.hidden && !calm.matches) { if (n > 6000 && ms > 0 && ms < 250) { frames++; slow += ms > 21 ? 1 : 0; if (frames === 60) { if (slow > 34 && q > .62) { q *= .8; size(); } frames = slow = 0; } } draw(n / 1000, Math.min(.05, Math.max(.001, ms / 1000))); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
-  window.Cubes = { q: () => q, glow, list: Q, big };
+  window.Cubes = { q: () => q, glow, list: Q, big, settle, R, push: (x, y) => { if (!calm.matches) wave = { x, y, t: 0 }; }, draw: () => draw(performance.now() / 1000, .016) };
 })();
