@@ -47,18 +47,19 @@
   const size = () => { W = document.documentElement.clientWidth; H = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5) * q); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); };
   const D = new T.Object3D();
 
-  /* the words "Hire me" and "Graduate 2027" float among the cubes, only in the first part of the page.
+  /* the words "Hire me" and "Graduate 2027" float among the cubes in the first part of the page, and every other part has its own few words.
      Every letter is a small solid piece: the pointer pushes the letters away, then they come back and form the word again */
-  const hero = document.querySelector('.hero'), SAY = hero ? ['Hire me', 'Graduate 2027'] : [], ZW = 1.2, HW = K * (CZ - ZW), EM = 92, CELL = 128, COLS = 8, ROWS = 3, LAYERS = 10;
-  const pen = document.createElement('canvas'), big = SAY.map((say, i) => ({ say, x: 0, y: 0, em: 0, w: 0, on: false, ph: i * 2.6 + .7, all: [...say].map((c, k) => ({ c, k })).filter(l => l.c !== ' ').map(l => ({ ...l, x: 0, o: new T.Vector3(), w: new T.Vector3(), q: new T.Vector3(), v: new T.Vector3(), g: 0 })) })), bits = big.flatMap(b => b.all), M = Math.max(1, bits.length);
+  const hero = document.querySelector('.hero'), TELL = Object.entries({ work: 'Not just theory', skills: 'Ask me how', about: 'Always curious', internship: 'Real farm, real data', fypmore: 'Still improving', gdpmore: 'We did it!', more: 'What if?', visit: 'Never stop asking', outcomes: 'Nine down, two to go', swot: 'Honest, not perfect', next: 'Chips are next', cv: 'Future engineer', contact: 'Say hello' }).map(([id, say]) => ({ say, home: document.getElementById(id) })).filter(p => p.home),
+    SAY = hero ? ['Hire me', 'Graduate 2027', ...TELL.map(p => p.say)] : [], ABC = [...new Set(SAY.join('').replace(/ /g, ''))], ZW = 1.2, HW = K * (CZ - ZW), EM = 92, CELL = 128, COLS = 8, ROWS = Math.max(1, Math.ceil(ABC.length / COLS)), LAYERS = 10;
+  const pen = document.createElement('canvas'), big = SAY.map((say, i) => ({ say, home: i > 1 ? TELL[i - 2].home : null, top: 0, key: '', x: 0, y: 0, em: 0, w: 0, on: false, ph: i * 2.6 + .7, all: [...say].map((c, k) => ({ c, k, a: ABC.indexOf(c) })).filter(l => l.c !== ' ').map(l => ({ ...l, x: 0, o: new T.Vector3(), w: new T.Vector3(), q: new T.Vector3(), v: new T.Vector3(), g: 0 })) })), bits = big.flatMap(b => b.all), M = Math.max(1, bits.length);
   pen.width = CELL * COLS; pen.height = CELL * ROWS; const ink = new T.CanvasTexture(pen); ink.anisotropy = 4;
-  const paint = () => { const g = pen.getContext('2d'); g.clearRect(0, 0, pen.width, pen.height); g.font = `${EM}px Marcellus, serif`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; bits.forEach((l, i) => g.fillText(l.c, (i % COLS + .5) * CELL, Math.floor(i / COLS) * CELL + 96)); g.textAlign = 'left'; big.forEach(b => { const full = g.measureText(b.say).width; b.w = full / EM; b.all.forEach(l => { l.x = (g.measureText(b.say.slice(0, l.k)).width + g.measureText(l.c).width / 2 - full / 2) / EM; }); }); ink.needsUpdate = true; };
+  const paint = () => { const g = pen.getContext('2d'); g.clearRect(0, 0, pen.width, pen.height); g.font = `${EM}px Marcellus, serif`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; ABC.forEach((l, i) => g.fillText(l, (i % COLS + .5) * CELL, Math.floor(i / COLS) * CELL + 96)); g.textAlign = 'left'; big.forEach(b => { const full = g.measureText(b.say).width; b.w = full / EM; b.all.forEach(l => { l.x = (g.measureText(b.say.slice(0, l.k)).width + g.measureText(l.c).width / 2 - full / 2) / EM; }); }); ink.needsUpdate = true; };
   /* one letter = ten thin layers, so it looks solid when it turns */
   const lg = new T.BufferGeometry(), lp = [], lu = [], ll = [], li = []; for (let k = 0; k < LAYERS; k++) { const z = (k / (LAYERS - 1) - .5) * .13, n = k * 4; lp.push(-.5, -.5, z, .5, -.5, z, .5, .5, z, -.5, .5, z); lu.push(0, 0, 1, 0, 1, 1, 0, 1); for (let m = 0; m < 4; m++) ll.push(k / (LAYERS - 1)); li.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-  const cellA = new Float32Array(M * 2), litA = new Float32Array(M), seeA = new Float32Array(M); bits.forEach((_, i) => { cellA[i * 2] = i % COLS; cellA[i * 2 + 1] = Math.floor(i / COLS); });
-  lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(lu, 2)); lg.setAttribute('lay', new T.Float32BufferAttribute(ll, 1)); lg.setIndex(li); lg.setAttribute('cell', new T.InstancedBufferAttribute(cellA, 2)); const aL = new T.InstancedBufferAttribute(litA, 1), aS = new T.InstancedBufferAttribute(seeA, 1); lg.setAttribute('lit', aL); lg.setAttribute('see', aS);
+  const cellA = new Float32Array(M * 2), litA = new Float32Array(M), seeA = new Float32Array(M);
+  lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(lu, 2)); lg.setAttribute('lay', new T.Float32BufferAttribute(ll, 1)); lg.setIndex(li); const aC = new T.InstancedBufferAttribute(cellA, 2); aC.setUsage(T.DynamicDrawUsage); lg.setAttribute('cell', aC); const aL = new T.InstancedBufferAttribute(litA, 1), aS = new T.InstancedBufferAttribute(seeA, 1); lg.setAttribute('lit', aL); lg.setAttribute('see', aS);
   const lm = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { map: { value: ink }, say: { value: new T.Vector3() }, body: { value: new T.Vector3() }, ice: mat.uniforms.ice, time: { value: 0 } },
-    vertexShader: `attribute float lay,lit,see;attribute vec2 cell;varying vec2 u;varying vec3 n,w;varying float k,g,f;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(instanceMatrix)*vec3(0.,0.,1.));u=vec2((cell.x+uv.x)/8.,1.-(cell.y+1.-uv.y)/3.);k=lay;g=lit;f=see;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    vertexShader: `attribute float lay,lit,see;attribute vec2 cell;varying vec2 u;varying vec3 n,w;varying float k,g,f;void main(){vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(instanceMatrix)*vec3(0.,0.,1.));u=vec2((cell.x+uv.x)/8.,1.-(cell.y+1.-uv.y)/${ROWS}.);k=lay;g=lit;f=see;gl_Position=projectionMatrix*viewMatrix*p;}`,
     fragmentShader: `precision highp float;uniform sampler2D map;uniform vec3 say,body,ice;uniform float time;varying vec2 u;varying vec3 n,w;varying float k,g,f;
       void main(){float a=texture2D(map,u).a,c=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.);if(c<.12)discard;vec3 N=normalize(n);float face=N.z<0.?1.-k:k,top=smoothstep(.93,1.,face);
       float shine=smoothstep(.55,1.,1.-abs(fract((w.x+w.y*.6)*.16-time*.05)-.5)*2.);
@@ -74,24 +75,38 @@
     const rb = window.RobotBox && RobotBox(); if (rb) full.push([rb[0], rb[1], rb[2], rb[3]]); const side = document.querySelector('.side'); if (side) { const a = side.getBoundingClientRect(); full.push([a.left, a.top, a.right, a.bottom]); } if (W > 1199) full.push([-999, H / 2 - 170, 214, H / 2 + 230]);
     const A = [Math.min(...T1.map(c => c[0])), Math.min(...T1.map(c => c[1])), Math.max(...T1.map(c => c[2])), Math.max(...T1.map(c => c[3]))], B = at(bt), C = at(card), wide = C[0] > A[0] + 200, last = T1[T1.length - 1], cw = document.documentElement.clientWidth;
     const like = wide ? [[A[2] - 30, (nav + A[1]) / 2 + 4], [(A[0] + C[0]) / 2 + 60, (B[3] + foot[1]) / 2]] : W < 700 ? [[cw - 90, B[3] - 24], [cw - 90, last[1] + (last[3] - last[1]) * .55]] : [[cw - 150, A[1] + 40], [cw - 150, A[1] + 130]], em = W < 700 ? [30, 19] : W < 1200 ? [44, 30] : [46, 32], low = Math.min(foot[1], wide ? H : 1e9);
-    big.forEach((b, i) => { b.on = false; for (const E of [em[i], em[i] * .85, em[i] * .72]) { const w = b.w * E / 2 + 6, h = E * .5; let best = -1e9, X = 0, Y = 0; for (let y = nav + h + 4; y < low - h - 4; y += 6) for (let x = w + 10; x < cw - w - 10; x += 8) { let d = 60; for (const c of full) { const gx = Math.max(c[0] - x - w, x - w - c[2]), gy = Math.max(c[1] - y - h, y - h - c[3]), g = Math.max(gx, gy); if (g < d) d = g; if (d < 6) break; } if (d < 6) continue; const v = Math.min(d, 26) - Math.hypot(x - like[i][0], y - like[i][1]) * .12; if (v > best) { best = v; X = x; Y = y; } }
+    big.slice(0, 2).forEach((b, i) => { b.on = false; for (const E of [em[i], em[i] * .85, em[i] * .72]) { const w = b.w * E / 2 + 6, h = E * .5; let best = -1e9, X = 0, Y = 0; for (let y = nav + h + 4; y < low - h - 4; y += 6) for (let x = w + 10; x < cw - w - 10; x += 8) { let d = 60; for (const c of full) { const gx = Math.max(c[0] - x - w, x - w - c[2]), gy = Math.max(c[1] - y - h, y - h - c[3]), g = Math.max(gx, gy); if (g < d) d = g; if (d < 6) break; } if (d < 6) continue; const v = Math.min(d, 26) - Math.hypot(x - like[i][0], y - like[i][1]) * .12; if (v > best) { best = v; X = x; Y = y; } }
       if (best > -60) { b.on = true; b.em = E; b.x = X; b.y = Y; full.push([X - w - 8, Y - h - 8, X + w + 8, Y + h + 8]); break; } } });
   };
+  /* the words of the other parts: beside the heading or between the boxes, never on the text */
+  const place = b => {
+    const h = b.home, a = h.getBoundingClientRect(), full = [], put = (c, e) => { if (c.width > 2 && c.height > 2) full.push([c.left, c.top - a.top - (e.closest('.rv:not(.on)') ? 40 : 0), c.right, c.bottom - a.top]); }, w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const e = w.currentNode.parentElement; if (!w.currentNode.data.trim() || e.closest('.g')) continue; range.selectNodeContents(w.currentNode); for (const c of range.getClientRects()) put(c, e); }
+    for (const e of h.querySelectorAll('.g,img,svg,canvas,video,button,.b')) if (!e.parentElement.closest('.g')) put(e.getBoundingClientRect(), e);
+    const css = getComputedStyle(h), l = Math.max(a.left + parseFloat(css.paddingLeft), W > 1199 ? 236 : 12), r = Math.min(a.right - parseFloat(css.paddingRight), W > 1199 ? W - 96 : W - 12), h2 = h.querySelector('h2'), k = h2 && !h2.closest('.g') ? h2.getBoundingClientRect() : null, ly = k ? (k.top + k.bottom) / 2 - a.top : 40, low = Math.min(a.height, 1500); b.on = false;
+    for (const E of W < 700 ? [30, 25, 21, 18] : W < 1200 ? [42, 34, 27, 22] : [48, 40, 32, 26]) {
+      const bw = b.w * E / 2 + 8, bh = E * .56 + Math.min(12, b.w * E * .03), lx = r - bw - 8; let best = -1e9, X = 0, Y = 0;
+      for (let y = bh + 6; y < low - bh - 6; y += 7) for (let x = l + bw; x <= r - bw; x += 10) { let d = 40; for (const c of full) { const g = Math.max(c[0] - x - bw, x - bw - c[2], c[1] - y - bh, y - bh - c[3]); if (g < d) d = g; if (d < 7) break; } if (d < 7) continue; const v = Math.min(d, 24) - Math.hypot((x - lx) * .5, y - ly) * .1; if (v > best) { best = v; X = x; Y = y; } }
+      if (best > -1e8) { b.on = true; b.em = E; b.x = X; b.y = Y; break; }
+    }
+  };
+  /* a part that comes near looks for its place once, and again when its size changes */
+  const near = () => { let one = false; for (const b of big) if (b.home) { const a = b.home.getBoundingClientRect(); b.top = a.top + scrollY; if (one || a.top > H * 1.8 || a.bottom < -H * .8) continue; const k = W + ' ' + Math.round(a.width) + ' ' + Math.round(a.height) + b.w.toFixed(2); if (k !== b.key) { b.key = k; place(b); one = true; } } };
   const words2 = (t, dt) => {
-    const seen = Math.min(1, Math.max(0, 1.5 - scrollY / H * 2)), hw = HW * W / H, U = 2 * HW / H, still = calm.matches ? 0 : 1; let n = 0; lmesh.visible = seen > 0 && big.some(b => b.on); if (!lmesh.visible) return; lm.uniforms.time.value = t;
+    const seen = Math.min(1, Math.max(0, 1.5 - scrollY / H * 2)), hw = HW * W / H, U = 2 * HW / H, still = calm.matches ? 0 : 1; let n = 0; lm.uniforms.time.value = t;
     for (const b of big) {
-      const y = b.y - scrollY * .9, X = (b.x / W * 2 - 1) * hw + Math.sin(t * .22 + b.ph) * .09 * still, Y = (1 - y / H * 2) * HW + Math.cos(t * .27 + b.ph * 1.7) * .08 * still, yaw = Math.sin(t * .45 + b.ph) * .42 * still, tip = Math.sin(t * .36 + b.ph * 2) * .16 * still, E = b.em * U; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      if (!b.on || (!b.home && !seen)) continue; const y = b.home ? (b.y + b.top - scrollY - H / 2) * 1.04 + H / 2 : b.y - scrollY * .9; if (y < -70 || y > H + 70) continue; const see = b.home ? Math.max(0, Math.min(1, (y + 20) / 90, (H + 20 - y) / 90)) : seen, X = (b.x / W * 2 - 1) * hw + Math.sin(t * .22 + b.ph) * .09 * still, Y = (1 - y / H * 2) * HW + Math.cos(t * .27 + b.ph * 1.7) * .08 * still, yaw = Math.sin(t * .45 + b.ph) * (b.home ? Math.min(.42, .42 / (b.w * b.em * U / 2)) : .42) * still, tip = Math.sin(t * .36 + b.ph * 2) * .16 * still, E = b.em * U; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (const l of b.all) {
         const lx = l.x * E, bx = X + lx * Math.cos(yaw), bz = -lx * Math.sin(yaw), up = Math.sin(t * .9 + l.k * .55 + b.ph) * E * .045 * still; let lit = 0;
         if (on) { const dx = bx + l.o.x - mx * hw, dy = Y + l.o.y - my * HW, d = Math.hypot(dx, dy) + .001, rad = HW * .5; if (d < rad) { const p = 1 - d / rad, f = p * p * 95 * dt; l.w.x += dx / d * f; l.w.y += dy / d * f; l.w.z += p * 7 * dt; l.v.x += (l.k % 3 - 1) * p * 26 * dt; l.v.y += (l.k % 2 ? 1 : -1) * p * 30 * dt; l.v.z += ((l.k * 7) % 5 - 2) * p * 9 * dt; lit = Math.min(1, p * 1.35); } }
         if (wave) { const dx = bx + l.o.x - wave.x * hw, dy = Y + l.o.y - wave.y * HW, d = Math.hypot(dx, dy) / HW + .001, ring = Math.exp(-Math.pow((d - wave.t * 1.5) * 5, 2)) * Math.max(0, 1 - wave.t); l.w.x += dx / d / HW * ring * 34 * dt; l.w.y += dy / d / HW * ring * 34 * dt; l.v.y += ring * 26 * dt; lit = Math.max(lit, ring); }
         l.w.addScaledVector(l.o, -9 * dt).multiplyScalar(Math.exp(-3.1 * dt)); l.o.addScaledVector(l.w, dt); l.v.addScaledVector(l.q, -13 * dt).multiplyScalar(Math.exp(-2.6 * dt)); l.q.addScaledVector(l.v, dt); l.g += (lit - l.g) * Math.min(1, dt * (lit > l.g ? 9 : 2.2));
-        D.position.set(bx + l.o.x, Y + up + l.o.y, ZW + bz + l.o.z); D.rotation.set(tip + l.q.x, yaw + l.q.y, l.q.z); D.scale.setScalar(E * CELL / EM * (1 + l.g * .12)); D.updateMatrix(); lmesh.setMatrixAt(n, D.matrix); litA[n] = l.g; seeA[n] = b.on ? seen * .96 : 0; n++;
+        D.position.set(bx + l.o.x, Y + up + l.o.y, ZW + bz + l.o.z); D.rotation.set(tip + l.q.x, yaw + l.q.y, l.q.z); D.scale.setScalar(E * CELL / EM * (1 + l.g * .12)); D.updateMatrix(); lmesh.setMatrixAt(n, D.matrix); litA[n] = l.g; seeA[n] = see * .96; cellA[n * 2] = l.a % COLS; cellA[n * 2 + 1] = Math.floor(l.a / COLS); n++;
         const px = ((bx + l.o.x) / hw + 1) * W / 2, py = (1 - (Y + l.o.y) / HW) * H / 2; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
       }
       if (b.on && x1 - x0 < b.w * b.em * 1.5) boxes.push(x0 - b.em * .7, y0 - b.em * .6, x1 + b.em * .7, y1 + b.em * .6);
     }
-    lmesh.instanceMatrix.needsUpdate = aL.needsUpdate = aS.needsUpdate = true;
+    lmesh.count = n; lmesh.visible = n > 0; lmesh.instanceMatrix.needsUpdate = aL.needsUpdate = aS.needsUpdate = aC.needsUpdate = true;
   };
 
   /* where the words are on the screen: cubes turn dim behind them, so reading stays easy */
@@ -104,7 +119,7 @@
     const s = scrollY; vs += ((s - sy) / Math.max(dt, .008) - vs) * Math.min(1, dt * 7); sy = s;
     cx += (Math.max(-.85, Math.min(.85, mx > 5 ? 0 : mx)) - cx) * Math.min(1, dt * 1.5); cy += (Math.max(-.85, Math.min(.85, my > 5 ? 0 : my)) - cy) * Math.min(1, dt * 1.5);
     cam.position.x = cx * .45; cam.position.y = cy * .28; cam.lookAt(cx * .12, cy * .08, -2);
-    if ((look -= dt) < 0) { look = .12; findWords(); }
+    if ((look -= dt) < 0) { look = .12; near(); findWords(); }
     const n0 = boxes.length; words2(t, dt);
     const spin = Math.max(-2.4, Math.min(2.4, vs * .0011));
     for (let i = 0; i < N; i++) {
@@ -132,6 +147,7 @@
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2; on = true; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { on = false; });
   addEventListener('pointerdown', e => { if (!calm.matches) wave = { x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2, t: 0 }; }, { passive: true });
+  let wait = 0; addEventListener('scroll', () => { if (calm.matches && !wait) wait = requestAnimationFrame(() => { wait = 0; look = 0; draw(3, .016); }); }, { passive: true });
   addEventListener('resize', () => { size(); settle(); if (calm.matches) draw(3, .016); });
   addEventListener('look', () => { kind.forEach((c4, i) => tint.set(LOOK.cubes[c4], i * 3)); aT.needsUpdate = true; mat.uniforms.ice.value.set(...LOOK.ice); mat.uniforms.gold.value.set(...LOOK.gold); dress(); draw(performance.now() / 1000, .001); });
 
