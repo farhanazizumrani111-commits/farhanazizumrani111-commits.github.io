@@ -25,15 +25,15 @@ window.makeRobot = async (canvas, opt = {}) => {
 
   /* ---------- materials ---------- */
 
-  const UM = { time: { value: 0 }, glow: { value: C('#8fe3ff') }, power: { value: 1 }, low: { value: new T.Vector2(-3.7, -2.1) }, gold: { value: C('#d9b36c') }, dim: { value: new T.Vector3(-2, -1, 1) }, res: { value: 1 }, floor: { value: new T.Vector3(-3000, 1, .2) }, pale: { value: 0 }, see: { value: 1 }, rimc: { value: C('#4aa3c4').multiplyScalar(.55) } };
+  const UM = { time: { value: 0 }, glow: { value: C('#8fe3ff') }, power: { value: 1 }, low: { value: new T.Vector2(-3.7, -2.1) }, gold: { value: C('#d9b36c') }, dim: { value: new T.Vector3(-2, -1, 1) }, res: { value: 1 }, floor: { value: new T.Vector3(-3000, 1, .2) }, pale: { value: 0 }, see: { value: 1 }, built: { value: 99 }, wire: { value: 1 }, spark: { value: C('#e9b56a') }, rimc: { value: C('#4aa3c4').multiplyScalar(.55) } };
   const U = UM;
   const mat = (o, zone, U = UM) => {
     const m = new T.MeshStandardMaterial({ color: o.c, roughness: o.r, metalness: o.m, envMapIntensity: o.e ?? 1 });
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uT: U.time, uG: U.glow, uP: U.power, uL: U.low, uGold: U.gold, uD: U.dim, uR: U.res, uF: U.floor, uA: U.pale, uRim: U.rimc, uSee: U.see });
+      Object.assign(s.uniforms, { uT: U.time, uG: U.glow, uP: U.power, uL: U.low, uGold: U.gold, uD: U.dim, uR: U.res, uF: U.floor, uA: U.pale, uRim: U.rimc, uSee: U.see, uB: U.built, uK: U.spark });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shade;varying float vS;varying vec3 vO,vW;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvS=${o.flat ? '1.' : 'shade'};vO=position;`).replace('#include <project_vertex>','#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying float vS;varying vec3 vO,vW;uniform float uT,uP;uniform float uSee;uniform vec3 uG,uGold,uRim;uniform vec2 uL;uniform vec3 uD,uF;uniform float uA;uniform float uR;float gH=0.,gCut=0.,gGold=0.,gLit=0.,gDark=0.,gHair=0.;
+varying float vS;varying vec3 vO,vW;uniform float uT,uP;uniform float uSee,uB;uniform vec3 uK;uniform vec3 uG,uGold,uRim;uniform vec2 uL;uniform vec3 uD,uF;uniform float uA;uniform float uR;float gH=0.,gCut=0.,gGold=0.,gLit=0.,gDark=0.,gHair=0.;
 float jd(vec3 o,vec2 j,vec2 d,float w){vec2 q=o.xy-j;return abs(q.x*d.y-q.y*d.x)<w?abs(dot(q,d)):9.;}
 float cut(float d,float w){float f=fwidth(d)*1.4;w=max(w,f);return (1.-smoothstep(max(w*.45,w-f*1.6),w,abs(d)));}
 vec3 bump(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}`)
@@ -43,7 +43,7 @@ vec3 bump(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r1=cross(b,n),r2=cross
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nfloat fine=length(fwidth(vO));normal=bump(-vViewPosition,normal,gH*(1.-smoothstep(.0050,.0120,fine)));')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uG*gLit*uP;'+(o.rim?'{float fr=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.2);totalEmissiveRadiance+=uRim*fr*vS*(1.-gDark)*(1.-.75*min(gHair*1.4,1.))'+(o.k||'')+';}':''))
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nfloat sh=pow(vS,2.6);reflectedLight.indirectDiffuse*=sh;reflectedLight.indirectSpecular*=sh;reflectedLight.directDiffuse*=mix(.22,1.,vS);reflectedLight.directSpecular*=mix(.2,1.,vS);float gr=1.-.82*clamp(gCut,0.,1.);reflectedLight.directSpecular*=gr;reflectedLight.indirectSpecular*=gr;')
-        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat al=uSee*smoothstep(uL.x,uL.y,vW.y);float dm=mix(uD.z,1.,smoothstep(uD.x,uD.y,gl_FragCoord.x/uR))*mix(uF.z,1.,smoothstep(uF.x,uF.x+uF.y,gl_FragCoord.y/uR));gl_FragColor.rgb*=mix(dm,1.,uA);al*=mix(1.,smoothstep(.2,1.,dm),uA);gl_FragColor=vec4(gl_FragColor.rgb*al,al);');
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat al=uSee*smoothstep(uL.x,uL.y,vW.y);float dm=mix(uD.z,1.,smoothstep(uD.x,uD.y,gl_FragCoord.x/uR))*mix(uF.z,1.,smoothstep(uF.x,uF.x+uF.y,gl_FragCoord.y/uR));gl_FragColor.rgb*=mix(dm,1.,uA);al*=mix(1.,smoothstep(.2,1.,dm),uA);float bq=clamp((uB-vW.y)/.9,0.,1.);al*=step(fract(sin(dot(floor(gl_FragCoord.xy/(uR*2.)),vec2(12.9898,78.233)))*43758.5453)*.98+.01,bq);gl_FragColor=vec4((gl_FragColor.rgb+uK*(1.-bq)*.55)*al,al);');   /* uB: how high the sand has built the robot */
     };
     m.customProgramCacheKey = () => (zone || '') + (o.flat ? 1 : 0) + (o.rim ? 'r' : ''); return m;
   };
@@ -70,10 +70,10 @@ vec3 bump(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r1=cross(b,n),r2=cross
     float rib=cut(abs(fract(o.y*13.)-.5)-.25,.10)*max(wrist,elbow);gDark=max(max(band,inner*.92),max(wrist,elbow));gGold=min(ring,1.);
     float s1=cut(o.x-.13*sin((o.y+2.2)*2.2),.009)*step(-2.20,o.y)*step(o.y,-.80)*step(0.,o.z),s3=cut(abs(o.x)-.215,.009)*step(-2.05,o.y)*step(o.y,-.95)*step(o.z,.0),s4=cut(o.x-.10,.010)*step(o.y,-3.12),s5=cut(length(o.xy-vec2(-.02,.05))-.33,.008)*step(o.z,0.)*hd;
     gCut=max(max(edge,rib*.55),max(max(s1,s3),max(s4,s5)))*(1.-gGold);gH=-.010*gCut;gLit+=cut(o.x-.055,.007)*step(-1.75,o.y)*step(o.y,-1.10)*step(o.z,-.1)*1.6;`;
-  const M = { head: mat(skin, headZone), ear: mat(skin, ''), torso: mat(shell, chestZone), arm: mat(shell, armZone), dark: mat({ ...dark, flat: 1 }), rubber: mat(rubber), cable: new T.ShaderMaterial({ uniforms: { color: { value: C('#0c1218') }, uL: U.low, uD: U.dim, uF: U.floor, uA: U.pale, uR: U.res, uSee: U.see }, vertexShader: 'varying vec3 n,w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader: `precision highp float;varying vec3 n,w;uniform vec3 color,uD,uF;uniform vec2 uL;uniform float uA,uR,uSee;   /* simple light for the cables: much cheaper */
+  const M = { head: mat(skin, headZone), ear: mat(skin, ''), torso: mat(shell, chestZone), arm: mat(shell, armZone), dark: mat({ ...dark, flat: 1 }), rubber: mat(rubber), cable: new T.ShaderMaterial({ uniforms: { color: { value: C('#0c1218') }, uL: U.low, uD: U.dim, uF: U.floor, uA: U.pale, uR: U.res, uSee: U.see, uW: U.wire }, vertexShader: 'varying vec3 n,w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `precision highp float;varying vec3 n,w;uniform vec3 color,uD,uF;uniform vec2 uL;uniform float uA,uR,uSee,uW;   /* simple light for the cables: much cheaper */
       void main(){vec3 N=normalize(n);float l=max(-N.x,0.),r=max(N.x,0.);vec3 c=color*(.35+.55*max(N.y*.3+N.z*.7,0.))+mix(vec3(.030,.120,.165)*l*l+vec3(.150,.070,.022)*r*r*r,vec3(.10)*N.z,uA);
-      float dm=mix(uD.z,1.,smoothstep(uD.x,uD.y,gl_FragCoord.x/uR))*mix(uF.z,1.,smoothstep(uF.x,uF.x+uF.y,gl_FragCoord.y/uR)),al=uSee*smoothstep(uL.x,uL.y,w.y)*mix(1.,smoothstep(.2,1.,dm),uA);gl_FragColor=vec4(c*mix(dm,1.,uA),1.);
+      float dm=mix(uD.z,1.,smoothstep(uD.x,uD.y,gl_FragCoord.x/uR))*mix(uF.z,1.,smoothstep(uF.x,uF.x+uF.y,gl_FragCoord.y/uR)),al=uSee*uW*smoothstep(uL.x,uL.y,w.y)*mix(1.,smoothstep(.2,1.,dm),uA);gl_FragColor=vec4(c*mix(dm,1.,uA),1.);
       #include <colorspace_fragment>
       gl_FragColor=vec4(gl_FragColor.rgb*al,al);}` }), hair: mat({ c: '#1c1a1b', r: .46, m: .10, e: .9, rim: 1, k: '*.35' }), gold: mat({ c: '#d9b36c', r: .28, m: 1, e: 1.2, flat: 1 }) };
   const lit = k => { const m = new T.MeshBasicMaterial({ color: C('#8fe3ff'), toneMapped: false }); m.userData.k = k; lits.push(m); return m; }, lits = [];
@@ -84,15 +84,15 @@ vec3 bump(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r1=cross(b,n),r2=cross
   const PV = new T.Vector3(0, -.62, -.18); headG.position.copy(PV); const inH = new T.Group(); inH.position.copy(PV).negate(); headG.add(inH);
   add(inH, geo('head'), M.head).renderOrder = -3; add(body, geo('torso'), M.torso);
   /* eyes */
-  const eyeMat = new T.ShaderMaterial({ uniforms: { g: U.glow, p: U.power, t: U.time, uSee: U.see }, transparent: false, vertexShader: 'varying vec3 o,n,e;void main(){o=normalize(position);vec4 w=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
-    fragmentShader: `precision highp float;varying vec3 o,n,e;uniform vec3 g;uniform float p,t,uSee;float b(float r,float a,float w){return 1.-smoothstep(w*.62,w,abs(r-a));}
+  const eyeMat = new T.ShaderMaterial({ uniforms: { g: U.glow, p: U.power, t: U.time, uSee: U.see, uB: U.built, uR: U.res }, transparent: false, vertexShader: 'varying vec3 o,n,e;varying float wy;void main(){o=normalize(position);wy=(modelMatrix*vec4(position,1.)).y;vec4 w=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
+    fragmentShader: `precision highp float;varying vec3 o,n,e;varying float wy;uniform vec3 g;uniform float p,t,uSee,uB,uR;float b(float r,float a,float w){return 1.-smoothstep(w*.62,w,abs(r-a));}
       void main(){float r=acos(clamp(o.z,-1.,1.)),a=atan(o.y,o.x);vec3 N=normalize(n),V=normalize(e);float lid=smoothstep(.55,.05,o.y);
       vec3 c=vec3(.20,.225,.235)*(.35+.65*max(dot(N,normalize(vec3(-.3,.35,.9))),0.))*(1.-smoothstep(.55,1.05,r)*.6);
       float ir=1.-smoothstep(.365,.395,r);float ray=.65+.35*sin(a*23.+sin(a*7.)*2.);c=mix(c,mix(vec3(.030,.017,.009),vec3(.085,.046,.020),ray*smoothstep(.36,.16,r)),ir);c*=1.-.75*b(r,.385,.05);
       c=mix(c,vec3(.002),1.-smoothstep(.150,.170,r));c+=g*p*(b(r,.205,.040)*1.15+exp(-pow((r-.205)*11.,2.))*.22);c*=.45+.55*lid;
       vec3 q=reflect(-V,N);c+=vec3(.85,.95,1.)*smoothstep(.978,.992,dot(q,normalize(vec3(-.45,.55,.70))))*.8;gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
-      gl_FragColor*=uSee;}` });
+      gl_FragColor*=uSee*step(fract(sin(dot(floor(gl_FragCoord.xy/(uR*2.)),vec2(12.9898,78.233)))*43758.5453)*.98+.01,clamp((uB-wy)/.9,0.,1.));}` });
   const eyes = [-1, 1].map(s => add(inH, new T.SphereGeometry(.165, 44, 30), eyeMat, .300 * s, .040, .560));
   /* a soft light around the eyes */
   const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.38)'); r.addColorStop(.6, 'rgba(255,255,255,.07)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();

@@ -76,7 +76,7 @@
     const A = [Math.min(...T1.map(c => c[0])), Math.min(...T1.map(c => c[1])), Math.max(...T1.map(c => c[2])), Math.max(...T1.map(c => c[3]))], B = at(bt), C = at(card), wide = C[0] > A[0] + 200, last = T1[T1.length - 1], cw = document.documentElement.clientWidth;
     const like = wide ? [[A[2] - 30, (nav + A[1]) / 2 + 4], [(A[0] + C[0]) / 2 + 60, (B[3] + foot[1]) / 2]] : W < 700 ? [[cw - 90, B[3] - 24], [cw - 90, last[1] + (last[3] - last[1]) * .55]] : [[cw - 150, A[1] + 40], [cw - 150, A[1] + 130]], em = W < 700 ? [30, 19] : W < 1200 ? [44, 30] : [46, 32], low = Math.min(foot[1], wide ? H : 1e9);
     big.slice(0, 2).forEach((b, i) => { b.on = false; for (const E of [em[i], em[i] * .85, em[i] * .72]) { const w = b.w * E / 2 + 6, h = E * .5; let best = -1e9, X = 0, Y = 0; for (let y = nav + h + 4; y < low - h - 4; y += 6) for (let x = w + 10; x < cw - w - 10; x += 8) { let d = 60; for (const c of full) { const gx = Math.max(c[0] - x - w, x - w - c[2]), gy = Math.max(c[1] - y - h, y - h - c[3]), g = Math.max(gx, gy); if (g < d) d = g; if (d < 6) break; } if (d < 6) continue; const v = Math.min(d, 26) - Math.hypot(x - like[i][0], y - like[i][1]) * .12; if (v > best) { best = v; X = x; Y = y; } }
-      if (best > -60) { b.on = true; b.em = E; b.x = X; b.y = Y; full.push([X - w - 8, Y - h - 8, X + w + 8, Y + h + 8]); break; } } });
+      if (best > -60) { b.on = true; b.em = E; b.x = X; b.y = Y; full.push([X - w - 12, Y - h - 14, X + w + 12, Y + h + 14]); break; } } });
   };
   /* the words of the other parts: beside the heading or between the boxes, never on the text */
   const place = b => {
