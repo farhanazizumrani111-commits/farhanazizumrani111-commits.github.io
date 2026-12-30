@@ -261,3 +261,5 @@ nav .sw{margin-top:14px}nav .sw .side,nav .sw .side.away{position:static;transfo
 @media print{#flow,#robot,#cubes,#mouse,.veil,nav,.stage,.ctl{display:none}body{background:#fff;color:#000}section p,.plain li,.list span{color:#222}.js .rv,.step{opacity:1;transform:none;margin:0 0 20px!important}.steps{margin:0}}
 /* three links in the card: a little closer on small phones */
 @media(max-width:380px){.links{column-gap:13px}}
+/* phone held upright: free space above the name for the face of the robot, its body is behind the words */
+@media(max-width:599px) and (orientation:portrait){html:not(.norobot) .hero{padding-top:calc(66px + clamp(165px,33svh,300px))}}

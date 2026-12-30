@@ -1,16 +1,17 @@
 /* Two styles, Daylight and Blue glass. The visitor can switch at any time and stays at the same place on the page.
-   Every new visit starts with Blue and the robot. A choice counts only until the tab is closed. */
+   Every new visit starts with Daylight and the robot. A choice counts only until the tab is closed. */
 (() => {
   const L = {
     day: { ink: [.91, .94, .92], steel: [.66, .79, .72], ice: [.22, .24, .22], gold: [.34, .20, .10], cubes: [[.62, .80, .70], [.80, .88, .83], [.42, .66, .53], [.95, .62, .42]] },
     blue: { ink: [.030, .055, .095], steel: [.12, .28, .40], ice: [.72, .89, .96], gold: [.90, .76, .52], cubes: [[.16, .34, .48], [.10, .22, .34], [.34, .56, .68], [.72, .58, .34]] }
   };
   const root = document.documentElement, q = new URLSearchParams(location.search), keep = { get() { try { return sessionStorage.getItem('look2'); } catch (e) { return null; } }, set(v) { try { sessionStorage.setItem('look2', v); } catch (e) { /* private window */ } } };
-  let k = L[q.get('look')] ? q.get('look') : L[keep.get()] ? keep.get() : 'blue';
-  window.LOOK = { ...L[k] }; root.dataset.look = k; try { if (sessionStorage.getItem('robot2') === 'off') root.classList.add('norobot'); } catch (e) { /* private window */ }
+  let k = L[q.get('look')] ? q.get('look') : L[keep.get()] ? keep.get() : 'day';
+  const bar = () => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = k === 'day' ? '#EBF1ED' : '#0A111C'; };   /* the colour of the browser bar on a phone */
+  window.LOOK = { ...L[k] }; root.dataset.look = k; bar(); try { if (sessionStorage.getItem('robot2') === 'off') root.classList.add('norobot'); } catch (e) { /* private window */ }
 
   const mark = () => document.querySelectorAll('[data-to-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.toLook === k));
-  const paint = () => { root.dataset.look = k; Object.assign(window.LOOK, L[k]); dispatchEvent(new Event('look')); mark(); };
+  const paint = () => { root.dataset.look = k; bar(); Object.assign(window.LOOK, L[k]); dispatchEvent(new Event('look')); mark(); };
   let moving = null;
   const set = (n, b) => {
     if (n === k || !L[n]) return; k = n; keep.set(n); mark();

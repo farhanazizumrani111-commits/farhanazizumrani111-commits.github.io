@@ -2,15 +2,16 @@
    First small grains turn like a sandstorm, then they build the robot from the bottom to the top. It lifts its head and looks at the pointer. The arms hang down.
    Only when the pointer is near the profile card or near the name, a hand comes up, takes hold of it and goes around the edge with the pointer. It sinks away while the page scrolls. */
 let off = false, robotOn = null, dust = null, robotArea = null;
-/* the free place: between the words and the card (laptop), right of the name (tablet), above the name (phone) */
+/* the free place: between the words and the card (laptop), right of the name (tablet). Phone: big and in the middle, the face above the name, the body behind the words */
 const robotSpot = hero => {
   const root = document.documentElement, $ = s => hero.querySelector(s), clamp = (v, a, c) => Math.max(a, Math.min(c, v)), W = root.clientWidth, H = innerHeight, y0 = scrollY;
   const at = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top + y0, r: r.right, b: r.bottom + y0 }; }, rg = document.createRange(), words = e => { rg.selectNodeContents(e); let r = 0; for (const c of rg.getClientRects()) r = Math.max(r, c.right); return r; };
   const h1 = $('h1'), nav = document.getElementById('nav').getBoundingClientRect().height, T1 = at(h1), right = Math.max(...[...h1.querySelectorAll('i')].map(words)), card = at($('.facts')), wide = card.l > right + 60 && card.t < T1.b + 200; let mode, px, cx, cy, base, dim, L, Rr, w;
   if (wide) { mode = 'wide'; L = Math.max(right, words($('.role')), Math.min(words($('.lead')), right + 90)); Rr = card.l; w = clamp((Rr - L) * 1.12, 180, Math.min(400, H * .43)); px = w / 1.98; cx = Math.max((L + Rr) / 2 + w * .02, right + px * .84); cy = Math.max(nav * .9 + px * 1.52, H * .42); base = H * 1.02; dim = [L - 60, L + 34, .55]; }
   else if (W > 599) { mode = 'side'; L = right; Rr = W - 20; w = Math.min(clamp((Rr - L) * 1.0, 190, W > 900 ? 420 : 330), Math.max(150, H * .46)); cx = (L + Rr) / 2 - 4; px = w / 1.98; cy = nav + px * 1.62; base = card.t + 60; dim = [L - 60, L + 24, .34]; }
+  else if (H > W) { mode = 'back'; const top = nav + 6, room = Math.max(120, T1.t - top); px = Math.min(room / 2.72, W * .30); w = px * 1.98; cx = W / 2; cy = T1.t - px * 1.24; base = Math.min(card.t + 40, cy + px * 4.25); dim = [-2, -1, 1]; }
   else { mode = 'top'; w = clamp(W - right - 22, 84, 124); px = w / 1.98; cx = W - w * .5 - 12; base = at($('.role')).t + 2; cy = Math.max(nav + px * 1.52, base - px * 1.95); dim = [right - 30, right + 6, .5]; }
-  return { W, H, mode, px, cx, cy, base, dim, card, foot: mode === 'wide' ? at($('.proof')).t : 1e5, name: { l: T1.l, t: T1.t, r: right, b: T1.b }, h1, box: [cx - px * 1.08, cy - px * 1.5, cx + px * 1.08, cy + px * 1.36] };
+  return { W, H, mode, px, cx, cy, base, dim, card, foot: mode === 'wide' ? at($('.proof')).t : mode === 'back' ? T1.t + 6 : 1e5, drop: mode === 'back' ? -.70 : .62, name: { l: T1.l, t: T1.t, r: right, b: T1.b }, h1, box: [cx - px * 1.08, cy - px * 1.5, cx + px * 1.08, cy + px * 1.36] };
 };
 
 /* ---------- the sandstorm: small square grains turn at the place of the robot while it loads, then every grain flies to its own place on the robot ---------- */
@@ -32,12 +33,12 @@ const makeDust = hero => {
       gl_Position=vec4(P.x/size.x*2.-1.,1.-P.y/size.y*2.,0.,1.);gl_PointSize=grain*(.65+.85*seed.z)*mix(1.+.35*z,.95,p);}`,
     fragmentShader: 'precision highp float;varying vec3 c;varying float a;uniform float solid;void main(){gl_FragColor=vec4(c*a,a*solid);}' });
   const pts = new T.Points(g, m), U = m.uniforms; pts.frustumCulled = false; S.add(pts); let spot = robotSpot(hero), stop = 0;
-  const place = s => { spot = s || robotSpot(hero); robotArea = spot.box; const { px, cy, base, mode, H } = spot, wy = y => -(y - cy) / px; U.at.value.set(spot.cx, spot.cy, px); U.size.value.set(spot.W, H); U.dim.value.set(...spot.dim); U.low.value.set(wy(base), wy(base - (mode === 'top' ? 26 : H * .15))); U.grain.value = (lite ? 1.5 : 1.9) * R.getPixelRatio() * Math.min(1.25, Math.max(.8, px / 170)); };
+  const place = s => { spot = s || robotSpot(hero); robotArea = spot.box; const { px, cy, base, mode, H } = spot, wy = y => -(y - cy) / px; U.at.value.set(spot.cx, spot.cy, px); U.size.value.set(spot.W, H); U.dim.value.set(...spot.dim); U.low.value.set(wy(base), wy(base - (mode === 'top' ? 26 : mode === 'back' ? px * 1.9 : H * .15))); U.grain.value = (lite ? 1.5 : 1.9) * R.getPixelRatio() * Math.min(1.25, Math.max(.8, px / 170)); };
   const dress = () => { const day = document.documentElement.dataset.look === 'day'; U.sand.value.copy(C(day ? '#b06a30' : '#e2b06a')); U.cool.value.copy(C(day ? '#4d7f74' : '#8fd6ee')); U.solid.value = day ? .95 : .5; };
   /* k: 0 = storm, 1.35 = the robot stands. want: how clear the grains are */
   const draw = (t, dt, k = 0, want = .85, sink = Math.min(1, scrollY / (innerHeight * .8))) => {
     if (off && !k) want = 0; U.all.value += (want - U.all.value) * Math.min(1, dt * (want ? 2.4 : 6)); if (sink > .97 || (k >= 1.34 && !off) || U.all.value < .004) return false;
-    U.t.value = t; U.k.value = k; U.at.value.y = spot.cy + sink * spot.H * .62; const all = U.all.value; U.all.value = all * (1 - Math.min(1, sink * 1.5)); R.render(S, eye); U.all.value = all; return true;
+    U.t.value = t; U.k.value = k; U.at.value.y = spot.cy + sink * spot.H * spot.drop; const all = U.all.value; U.all.value = all * (1 - Math.min(1, sink * 1.5)); R.render(S, eye); U.all.value = all; return true;
   };
   place(); dress(); return { N, goal, aim, place, dress, draw, U };
 };
@@ -48,12 +49,12 @@ const startRobot = async () => {
   await rest();
   const { R, S, cam, U, bot, headG, body, eyes, hang, lits, flares, M, arms } = b, T = b.T, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const root = document.documentElement, $ = s => hero.querySelector(s), clamp = (v, a, c) => Math.max(a, Math.min(c, v)), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-  let W = 1, H = 1, box = null, foot = 1e5, px = 100, cx = 0, cy = 0, base = 0, mode = 'wide', card = null, name = null, D = 10, day = false;
+  let W = 1, H = 1, box = null, foot = 1e5, px = 100, cx = 0, cy = 0, base = 0, drop = .62, low = [0, 0], mode = 'wide', card = null, name = null, D = 10, day = false;
 
   const place = () => {
-    const s = robotSpot(hero); ({ W, H, mode, px, cx, cy, base, card, foot, name } = s); U.dim.value.set(...s.dim); s.h1.style.setProperty('--nw', Math.round(name.r - name.l) + 'px');
+    const s = robotSpot(hero); ({ W, H, mode, px, cx, cy, base, card, foot, name, drop } = s); U.dim.value.set(...s.dim); s.h1.style.setProperty('--nw', Math.round(name.r - name.l) + 'px');
     const tan = Math.tan(cam.fov * Math.PI / 360); D = H / (2 * tan * px); cam.aspect = W / H; cam.position.set(0, 0, D); cam.near = Math.max(.1, D - 3); cam.far = D + 14; cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
-    const wy = y => -(y - cy) / px; U.low.value.set(wy(base), wy(base - (mode === 'top' ? 26 : H * .15))); box = robotArea = s.box; dust && dust.place(s); grip && grip.place();
+    const wy = y => -(y - cy) / px; low = [wy(base), wy(base - (mode === 'top' ? 26 : mode === 'back' ? px * 1.9 : H * .15))]; U.low.value.set(...low); box = robotArea = s.box; dust && dust.place(s); grip && grip.place();
   };
 
   /* ---------- colours ---------- */
@@ -77,10 +78,10 @@ const startRobot = async () => {
     lean += (arms[1].grab - arms[0].grab - lean) * Math.min(1, dt * 4); const sway = calm ? 0 : (Math.sin(t * .43) * .055 + Math.sin(t * .19 + 1) * .035) * up;
     const br = calm ? 0 : Math.sin(t * 1.05) * up, near = up * .16 * (1 + gx * .4);
     headG.rotation.set(hx, hy, -hy * .10 + Math.sin(t * .29) * .012); headG.position.set(sway * 1.25 + lean * .13, -.62 + br * .010, -.18 + near + gy * .05); body.rotation.y = hy * .16; body.position.set(sway + lean * .10, br * .018, 0); body.rotation.z = -lean * .035 - sway * .12; body.scale.setScalar(1 + br * .0022);
-    bot.position.set(-gx * .05 * up, -sink * (H * .62 / px), 0); hang.position.y = -sink * .8; hang.children.forEach((c, i) => { c.rotation.z = Math.sin(t * .31 + c.userData.ph) * .012 + hy * .010; }); eyes.forEach(e => e.rotation.set(ey, ex, 0));
+    bot.position.set(-gx * .05 * up, -sink * (H * drop / px), 0); if (mode === 'back') U.low.value.set(low[0] + bot.position.y, low[1] + bot.position.y);   /* phone: it goes up with the page */ hang.position.y = -sink * .8; hang.children.forEach((c, i) => { c.rotation.z = Math.sin(t * .31 + c.userData.ph) * .012 + hy * .010; }); eyes.forEach(e => e.rotation.set(ey, ex, 0));
     blink -= dt; if (blink < -.16) blink = 2.6 + Math.random() * 4.5; const shut = blink < 0 && !calm ? .12 : 1, on = K < 1.0 ? 0 : K < 1.24 ? (Math.sin(K * 130) > -.1 ? .75 : .1) : 1; hit *= Math.exp(-3 * dt);
-    const pw = on * shut * (1 + hit * .9); now.copy(ice).lerp(gold, ease(sink * 1.7)); U.glow.value.copy(now); U.power.value = pw; U.time.value = t; U.res.value = R.getPixelRatio(); U.floor.value.set(H - (foot - scrollY) - 14, 60, .55); move(t, dt); lits.forEach(m => m.color.copy(now).multiplyScalar(.25 + .85 * pw)); flares.forEach(m => { m.color.copy(now); m.opacity = m.userData.k * pw * (day ? .2 : 1); });
-    const see = (1 - ease((sink - .72) / .27)) * (mode === 'top' ? .78 : FADE + (.86 - FADE) * Math.max(arms[0].grab, arms[1].grab)); U.see.value = see; U.built.value = K > 1.33 ? 99 : (K * 1.6 - .74) / .72 * 5.6 - 3.45; U.wire.value = ease((K - .35) / .8); if (haze) { haze.x = cx; haze.y = cy + sink * H * .3; haze.r = px * 2.3; haze.k = see * (day ? .0 : .16) * ease(K); haze.c = [.16, .52, .68]; }
+    const pw = on * shut * (1 + hit * .9); now.copy(ice).lerp(gold, ease(sink * 1.7)); U.glow.value.copy(now); U.power.value = pw; U.time.value = t; U.res.value = R.getPixelRatio(); mode === 'back' ? U.floor.value.set(H - (foot - scrollY) - 14, 52, day ? .50 : .38) : U.floor.value.set(H - (foot - scrollY) - 14, 60, .55); move(t, dt); lits.forEach(m => m.color.copy(now).multiplyScalar(.25 + .85 * pw)); flares.forEach(m => { m.color.copy(now); m.opacity = m.userData.k * pw * (day ? .2 : 1); });
+    const see = (1 - ease(mode === 'back' ? (sink - .30) / .45 : (sink - .72) / .27)) * (mode === 'back' ? (day ? .36 : .50) : mode === 'top' ? .78 : FADE + (.86 - FADE) * Math.max(arms[0].grab, arms[1].grab)); U.see.value = see; U.built.value = K > 1.33 ? 99 : (K * 1.6 - .74) / .72 * 5.6 - 3.45; U.wire.value = ease((K - .35) / .8); if (haze) { haze.x = cx; haze.y = cy + sink * H * .3; haze.r = px * 2.3; haze.k = see * (day ? .0 : .16) * ease(K); haze.c = [.16, .52, .68]; }
     
     R.toneMapping = T.ACESFilmicToneMapping; if (parts.length) { const now2 = new Set(parts.shift()), was = []; S.traverse(o => { if ((o.isMesh || o.isSprite) && o.visible && !now2.has(o)) { was.push(o); o.visible = false; } }); R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.render(S, cam); R.setScissorTest(false); was.forEach(o => { o.visible = true; }); } else if (K > .2 || calm) R.render(S, cam); if (dust && K < 1.34) dust.draw(t, dt, K, off ? ease(K / .5) : 1, sink); grip && grip.draw(); return true;
   };
@@ -169,7 +170,7 @@ const startRobot = async () => {
 (() => {
   const root = document.documentElement, v = ((document.currentScript || {}).src || '').split('?')[1] || '', get = n => new Promise((ok, no) => { const e = document.createElement('script'); e.src = 'assets/' + n + '.js?' + v; e.onload = ok; e.onerror = no; document.body.append(e); });
   const storm = () => { const hero = document.querySelector('.hero'); if (dust || !hero || !window.Cubes || !window.THREE || matchMedia('(prefers-reduced-motion:reduce)').matches) return; dust = makeDust(hero); window.Robot = { draw: (t, dt) => dust.draw(t, dt) }; addEventListener('resize', () => dust.place()); Cubes.settle(); if (document.fonts) document.fonts.ready.then(() => { dust.place(); Cubes.settle(); }); };
-  let begun = false; const begin = async () => { if (begun) return; begun = true; try { storm(); await get('robot-shape'); await get('robot'); await startRobot(); } catch (e) { console.warn(e); window.Robot = null; root.classList.add('norobot'); } };
+  let begun = false; const begin = async () => { if (begun) return; begun = true; try { storm(); await get('robot-shape'); await get('robot'); await startRobot(); if (!window.Bot) throw new Error('no 3D on this device'); } catch (e) { console.warn(e); window.Robot = null; root.classList.add('norobot'); } };
   const soon = () => (window.requestIdleCallback || (f => setTimeout(f, 200)))(begin, { timeout: 900 }), show = () => document.querySelectorAll('[data-robot]').forEach(b => b.setAttribute('aria-pressed', !root.classList.contains('norobot') && !off));
   addEventListener('robot', e => { const on = e.detail; try { sessionStorage.setItem('robot2', on ? 'on' : 'off'); } catch (x) { /* private window */ } off = !on; if (on) { root.classList.remove('norobot'); if (robotOn) robotOn(true); else soon(); } else if (robotOn) robotOn(false); else root.classList.add('norobot'); window.Cubes && Cubes.settle(); show(); });
   show(); if (!root.classList.contains('norobot')) { try { storm(); } catch (e) { dust = null; } if (document.readyState === 'complete') soon(); else addEventListener('load', soon); }
